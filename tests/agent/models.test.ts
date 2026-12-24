@@ -42,3 +42,21 @@ test('a slow failure rests longer than a quick one, so it is tried last when all
   await model.doStream(call);
   expect(answeredBy()).toBe('quick');
 });
+
+test('when every other model fails, a silent one gets a second, longer try', async () => {
+  let tries = 0;
+  const answer = fakeModel('slow', [says('Hi')]);
+  const slow = new MockLanguageModelV4({
+    modelId: 'slow',
+    doStream: (options) => new Promise((resolve, reject) => {
+      tries++;
+      setTimeout(() => { if (!options.abortSignal!.aborted) resolve(answer.doStream(options)); }, 9_000);
+      options.abortSignal!.addEventListener('abort', () => reject(options.abortSignal!.reason));
+    }),
+  });
+  const { model, answeredBy } = chain([slow, fakeModel('b', [rateLimited()])]);
+  const reply = model.doStream(call);
+  await vi.advanceTimersByTimeAsync(6_100 + 9_100);
+  await reply;
+  expect([answeredBy(), tries]).toEqual(['slow', 2]);
+});

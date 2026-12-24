@@ -280,4 +280,4 @@ A cancelled order shows `CANCELLED`. That comes from its `cancelled_at` time.
 
 ### When a model is busy
 
-Genie tries six models in order: `gemini-helium`, `gemini-3.8-flash`, `gemini-3-flash-preview`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, then `gpt-oss-120b` on Groq. A model that stays silent for 6 seconds is skipped. Failed models rest for 1 to 5 minutes, and that list is kept in Postgres so every instance knows it. If all six fail, it says "busy, try again". The switch never repeats an action, so nothing is added to the cart twice.
+Genie tries six models in order: `gemini-helium`, `gemini-3.8-flash`, `gemini-3-flash-preview`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, then `gpt-oss-120b` on Groq. A model that stays silent for 6 seconds is skipped. If all the others fail too, it gets one more try of 20 seconds. Failed models rest for 1 to 5 minutes, and that list is kept in Postgres so every instance knows it. If all six fail, it says "busy, try again". The switch never repeats an action, so nothing is added to the cart twice.

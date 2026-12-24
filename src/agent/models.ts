@@ -17,6 +17,9 @@ export type Candidate = { model: Model; providerOptions?: CallOptions['providerO
 const restMs = (failedAfterMs: number) => (failedAfterMs < 2_000 ? 60_000 : 5 * 60_000);
 /** A healthy model starts within 2 to 4 seconds. A busy free one may stay silent for 30, so do not wait for it. */
 const FIRST_OUTPUT_MS = 6_000;
+/** When every model has failed, the silent ones get one longer try. A slow answer is better than "busy". */
+const LAST_CHANCE_MS = 20_000;
+const NO_OUTPUT = 'No output in time';
 
 /** Best model first. Free limits are counted per model, so each one adds its own quota. Groq is used only if its key is set. */
 export function defaultModels(): Candidate[] {
@@ -56,15 +59,20 @@ export function fallbackModel(candidates: Candidate[], cooldowns: Cooldowns) {
       return until > Date.now() ? until : 0;
     };
     const queue = [...candidates].sort((a, b) => restsUntil(a) - restsUntil(b)); // ties keep the best-first order
-    for (const { model, providerOptions } of queue) {
+    // Models that were only silent are added to the end once, with more time.
+    const tries = queue.map((candidate) => ({ ...candidate, waitMs: FIRST_OUTPUT_MS }));
+    for (const { model, providerOptions, waitMs } of tries) {
       const startedAt = Date.now();
       try {
         const prompt = answeredBy === model.modelId ? options.prompt : withoutProviderData(options.prompt);
-        const result = await startStream(model, { ...options, prompt, providerOptions });
+        const result = await startStream(model, { ...options, prompt, providerOptions }, waitMs);
         answeredBy = model.modelId;
         return result;
       } catch (error) {
         if (options.abortSignal?.aborted) throw error;
+        if (waitMs === FIRST_OUTPUT_MS && (error as Error).message === NO_OUTPUT) {
+          tries.push({ model, providerOptions, waitMs: LAST_CHANCE_MS });
+        }
         cooldowns.set(model.modelId, Date.now() + restMs(Date.now() - startedAt));
         console.warn(`Genie: ${model.modelId} failed (${reason(error)}), trying the next model`);
       }
@@ -93,9 +101,9 @@ function reason(error: unknown) {
  * Starts a model and waits for its first visible output. Until then the user has seen nothing,
  * so any failure (an HTTP error, an error inside the stream, silence, an empty reply) is safe to retry elsewhere.
  */
-async function startStream(model: Model, options: CallOptions): Promise<StreamResult> {
+async function startStream(model: Model, options: CallOptions, waitMs: number): Promise<StreamResult> {
   const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(new Error('No output in time')), FIRST_OUTPUT_MS);
+  const timer = setTimeout(() => timeout.abort(new Error(NO_OUTPUT)), waitMs);
   const abortSignal = options.abortSignal ? AbortSignal.any([options.abortSignal, timeout.signal]) : timeout.signal;
   try {
     const result = await model.doStream({ ...options, abortSignal });

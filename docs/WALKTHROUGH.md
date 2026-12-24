@@ -314,7 +314,7 @@ They use PGlite, which is Postgres in memory. It runs the real migrations and lo
 
 **20. Which part did AI write, and how do you know it is right?**
 Answer this one honestly, in your own words. A true starting point:
-*"I used Claude Code to write most of the code. I made the decisions first: free tools only, the model order, what counts as unsafe, when to ask twice. They are in `docs/DECISIONS.md`. Then I split the work into tickets with tests, which are in `docs/TICKETS.md`. I trust it because of 227 tests, 15 trap tests on the live server and 40 evals. Those found real bugs, and I can show you them."*
+*"I used Claude Code to write most of the code. I made the decisions first: free tools only, the model order, what counts as unsafe, when to ask twice. They are in `docs/DECISIONS.md`. Then I split the work into tickets with tests, which are in `docs/TICKETS.md`. I trust it because of 228 tests, 15 trap tests on the live server and 40 evals. Those found real bugs, and I can show you them."*
 
 **21. What would you do differently with more time?**
 Let the user approve MCP orders on our own page, so a person must press the button. Then improve the allergy data, because the rules are only as good as the labels.
