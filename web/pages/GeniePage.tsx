@@ -9,8 +9,15 @@ import { api } from '../lib/api.js';
 import type { Genie, GenieMessage } from '../lib/genie.js';
 import { isFinished, rupees, STATUS_LABELS } from '../lib/labels.js';
 import { useOrder } from '../lib/useOrder.js';
+import { Sprite } from '../pixels/Sprite.js';
+import type { SpriteName } from '../pixels/sprites.js';
 
-const SUGGESTIONS = ['Something spicy under ₹300', 'Veg dinner for two', 'Kuch halka sa khana hai', 'Get me my usual'];
+const SUGGESTIONS: { text: string; sprite: SpriteName }[] = [
+  { text: 'Something spicy under ₹300', sprite: 'chilli' },
+  { text: 'Veg dinner for two', sprite: 'bowl' },
+  { text: 'Kuch halka sa khana hai', sprite: 'chai' },
+  { text: 'Get me my usual', sprite: 'lamp' },
+];
 
 export function GeniePage({ genie, profile }: { genie: Genie; profile: Profile }) {
   const cart = useCart(genie.finishedCalls);
@@ -40,20 +47,23 @@ export function GeniePage({ genie, profile }: { genie: Genie; profile: Profile }
         <div id="conversation" className="log" ref={log} role="log" aria-label="Conversation" aria-busy={genie.streaming} tabIndex={0}>
           {genie.messages.length === 0 && (
             <div className="welcome">
+              <span className="bob"><Sprite name="genie" size={72} /></span>
               <p className="big">Hi {profile.name}, what are we eating?</p>
               <p>Say it your way, in English or Hinglish. I search {profile.city}, keep to your diet and allergies, and order only after you say yes.</p>
               <ul className="suggestions">
-                {SUGGESTIONS.map((text) => (
-                  <li key={text}><button type="button" className="button plain" onClick={() => ask(text)}>{text}</button></li>
+                {SUGGESTIONS.map(({ text, sprite }) => (
+                  <li key={text}><button type="button" className="button" onClick={() => ask(text)}><Sprite name={sprite} size={20} />{text}</button></li>
                 ))}
               </ul>
             </div>
           )}
           {genie.messages.map((message) => <ChatMessage key={message.id} message={message} genie={genie} />)}
-          {genie.modelsBusy && <button type="button" className="button plain" onClick={genie.retry}>Try again</button>}
+          {genie.modelsBusy && <button type="button" className="button" onClick={genie.retry}>Try again</button>}
           <ErrorNote code={genie.error} onRetry={genie.retry} />
         </div>
-        <p className="working" role="status">{genie.streaming ? 'Genie is working on it…' : ''}</p>
+        <p className="working" role="status">
+          {genie.streaming && <><Sprite name="genie" size={18} /> Genie is working <span className="dots"><i /><i /><i /></span></>}
+        </p>
         <Composer genie={genie} />
       </div>
 

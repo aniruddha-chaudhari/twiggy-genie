@@ -15,7 +15,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
   return (
     <span className="copy">
-      <button type="button" className="button plain small" onClick={copy}>{label}</button>
+      <button type="button" className="button small" onClick={copy}>{label}</button>
       <span role="status">{result}</span>
     </span>
   );

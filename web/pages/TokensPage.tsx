@@ -44,7 +44,7 @@ export function TokensPage() {
         <h2 id="create-title">1. Create a token</h2>
         <form className="inline-form" onSubmit={create}>
           <label>Name<input name="label" placeholder="Claude Desktop on my laptop" required maxLength={50} /></label>
-          <button type="submit" className="button" disabled={editing.busy}>Create token</button>
+          <button type="submit" className="button dark" disabled={editing.busy}>Create token</button>
         </form>
         {newToken && (
           <div className="new-token" role="status">
@@ -65,11 +65,11 @@ export function TokensPage() {
         <h2 id="list-title">Active tokens</h2>
         <ErrorNote code={loading.error} onRetry={() => loading.run(load)} />
         {tokens?.length === 0 && <p>No tokens yet.</p>}
-        <ul className="token-list">
+        <ul className="card token-list">
           {tokens?.map((token) => (
             <li key={token.id}>
               <span><strong>{token.label}</strong><br />Created {day(token.created_at)}, expires {day(token.expires_at)}</span>
-              <button type="button" className="button plain small" disabled={editing.busy} onClick={() => revoke(token)}
+              <button type="button" className="button small" disabled={editing.busy} onClick={() => revoke(token)}
                 aria-label={`Revoke ${token.label}`}>Revoke</button>
             </li>
           ))}
@@ -95,7 +95,7 @@ function ConnectionSteps({ token }: { token: string }) {
     },
   });
   return (
-    <div className="clients">
+    <div className="card clients">
       <details open>
         <summary>Claude Desktop</summary>
         <p>Open Settings, then Developer, then Edit Config. Add this, save, and restart Claude. It needs Node.js.</p>

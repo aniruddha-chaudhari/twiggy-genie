@@ -6,7 +6,7 @@ type Props = { cart: Cart | null; busy: boolean; onReview: () => void };
 
 export function CartPanel({ cart, busy, onReview }: Props) {
   return (
-    <section className="slip white" aria-labelledby="cart-title">
+    <section className="card" aria-labelledby="cart-title">
       <h2 id="cart-title">Cart</h2>
       {!cart && <p>Loading your cart…</p>}
       {cart && cart.items.length === 0 && <p>Nothing here yet. Tell Genie what you feel like eating.</p>}
@@ -14,7 +14,7 @@ export function CartPanel({ cart, busy, onReview }: Props) {
         <>
           <p>{cart.restaurant?.name}{cart.eta_minutes !== null && `, about ${cart.eta_minutes} min`}</p>
           <BillLines cart={cart} />
-          <button type="button" className="button wide" disabled={busy} onClick={onReview}>Review order</button>
+          <button type="button" className="button dark wide" disabled={busy} onClick={onReview}>Review order</button>
         </>
       )}
       {cart && <Rules rules={cart.rules} />}

@@ -1,8 +1,11 @@
 import { type FormEvent, useState } from 'react';
+import { Brand } from '../components/Brand.js';
 import { ErrorNote } from '../components/ErrorNote.js';
 import { api } from '../lib/api.js';
 import { goTo } from '../lib/route.js';
 import { useAction } from '../lib/useAction.js';
+import { PixelScene } from '../pixels/PixelScene.js';
+import { Sprite } from '../pixels/Sprite.js';
 
 export function AuthPage({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -43,17 +46,20 @@ export function AuthPage({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   return (
     <main className="auth">
       <section className="pitch">
-        <p className="brand">Twiggy Genie</p>
+        <Brand />
         <h1>Tell Genie what you’re craving.</h1>
         <p>It finds the food, sticks to your diet, allergies and budget, and orders only when you say yes.</p>
-        <button type="button" className="button large" disabled={busy} onClick={tryDemo}>
+        <button type="button" className="button dark large" disabled={busy} onClick={tryDemo}>
           {demo.busy ? 'Setting up…' : 'Try demo'}
         </button>
-        <p>No sign-up needed. Restaurants and delivery are simulated.</p>
+        <p className="mono">No sign-up needed. Restaurants and delivery are simulated.</p>
         <ErrorNote code={demo.error} text={demo.error === 'RATE_LIMITED' ? 'Too many demos were started just now. Try again in a minute.' : undefined} />
       </section>
 
-      <section className="slip white auth-form" aria-labelledby="auth-title">
+      <div className="scene">
+        <PixelScene />
+        <span className="floating-genie"><Sprite name="genie" size={96} /></span>
+        <section className="auth-form" aria-labelledby="auth-title">
         <h2 id="auth-title">{signingUp ? 'Create an account' : 'Log in'}</h2>
         <form onSubmit={submit}>
           {signingUp && <label>Name<input name="name" autoComplete="name" required maxLength={80} /></label>}
@@ -65,12 +71,13 @@ export function AuthPage({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           </label>
           {signingUp && <p id="password-hint" className="hint">At least 8 characters.</p>}
           <ErrorNote code={form.error} text={formErrorText} />
-          <button type="submit" className="button wide" disabled={busy}>{signingUp ? 'Create account' : 'Log in'}</button>
+          <button type="submit" className="button dark wide" disabled={busy}>{signingUp ? 'Create account' : 'Log in'}</button>
         </form>
         <button type="button" className="link-button" onClick={() => setMode(signingUp ? 'login' : 'signup')}>
           {signingUp ? 'I already have an account' : 'Create an account instead'}
         </button>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }

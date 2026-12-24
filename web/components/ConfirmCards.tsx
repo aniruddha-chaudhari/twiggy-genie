@@ -10,7 +10,8 @@ const reasonText = (reasons: PlaceResult['reasons'] = []) =>
 
 export function PreviewCard({ preview, genie }: { preview: Preview; genie: Genie }) {
   return (
-    <section className="slip pink" aria-label="Order preview">
+    <section className="card order-card" aria-label="Order preview">
+      <p className="chip">Not ordered yet</p>
       <h2>Check your order</h2>
       <p>{preview.cart.restaurant?.name}</p>
       <BillLines cart={preview.cart} />
@@ -31,9 +32,10 @@ export function PreviewCard({ preview, genie }: { preview: Preview; genie: Genie
 export function SecondConfirmationCard({ id, reasons, genie }: { id: string; reasons: PlaceResult['reasons']; genie: Genie }) {
   const total = genie.preview && rupees(genie.preview.cart.total);
   return (
-    <section className="slip pink urgent" aria-label="Second confirmation">
+    <section className="card order-card urgent" aria-label="Second confirmation">
+      <p className="chip warn">Needs a second yes</p>
       <h2>Are you sure?</h2>
-      <p>Not ordered yet. We ask twice because the total is {reasonText(reasons)}.</p>
+      <p>We ask twice because the total is {reasonText(reasons)}.</p>
       <ConfirmButton id={id} genie={genie} note="Changed your mind? Tell Genie what to change.">
         Yes, place the {total} order
       </ConfirmButton>
@@ -61,7 +63,7 @@ function ConfirmButton({ id, genie, note, children }: { id: string; genie: Genie
   if (genie.openConfirmationId !== id) return <p className="closed">This preview is closed.</p>;
   return (
     <>
-      <button type="button" className="button wide" disabled={genie.busy} onClick={onClick}>
+      <button type="button" className="button blue wide" disabled={genie.busy} onClick={onClick}>
         {genie.confirming ? 'Placing order…' : children}
       </button>
       <p className="fine-print">{note}</p>

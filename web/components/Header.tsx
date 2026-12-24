@@ -1,5 +1,6 @@
 import type { Profile } from '../../src/contract.js';
 import type { Route } from '../lib/route.js';
+import { Brand } from './Brand.js';
 
 const LINKS: { route: Route; href: string; label: string }[] = [
   { route: 'chat', href: '#/', label: 'Order' },
@@ -10,7 +11,7 @@ const LINKS: { route: Route; href: string; label: string }[] = [
 export function Header({ route, profile, onLogOut }: { route: Route; profile: Profile; onLogOut: () => void }) {
   return (
     <header className="header">
-      <a className="brand" href="#/">Twiggy Genie</a>
+      <a className="brand-link" href="#/"><Brand /></a>
       <nav aria-label="Main">
         {LINKS.map((link) => (
           <a key={link.route} href={link.href} aria-current={route === link.route ? 'page' : undefined}>{link.label}</a>

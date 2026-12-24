@@ -1,4 +1,5 @@
 import type { Order } from '../../src/contract.js';
+import { Sprite } from '../pixels/Sprite.js';
 import { clock, rupees, STATUS_LABELS } from '../lib/labels.js';
 
 const STEPS = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
@@ -11,10 +12,17 @@ export function OrderTracker({ order, connected, busy, onCancel }: Props) {
   const reachedAt = new Map(order.timeline.map((entry) => [entry.status, entry.at]));
 
   return (
-    <section className="slip yellow" aria-labelledby="order-title">
+    <section className="card" aria-labelledby="order-title">
+      <p className={`chip ${order.status === 'CANCELLED' ? 'warn' : order.status === 'DELIVERED' ? 'done' : 'live'}`} role="status">
+        {STATUS_LABELS[order.status]}
+      </p>
       <h2 id="order-title">Your order</h2>
       <p>{order.restaurant.name}, {rupees(order.total)}</p>
-      <p className="visually-hidden" role="status">{STATUS_LABELS[order.status]}</p>
+      {order.status !== 'CANCELLED' && (
+        <div className="road" style={{ '--progress': STEPS.indexOf(order.status) / (STEPS.length - 1) }}>
+          <Sprite name="scooter" size={45} />
+        </div>
+      )}
       <ol className="steps">
         {steps.map((step) => {
           const at = reachedAt.get(step);
@@ -28,7 +36,7 @@ export function OrderTracker({ order, connected, busy, onCancel }: Props) {
       </ol>
       {!connected && <p role="status">Connection lost. Reconnecting…</p>}
       {order.can_cancel && (
-        <button type="button" className="button plain wide" disabled={busy} onClick={onCancel}>Cancel order</button>
+        <button type="button" className="button wide" disabled={busy} onClick={onCancel}>Cancel order</button>
       )}
       <p className="fine-print">Simulated delivery, sped up to about 2 minutes. No real food is on its way.</p>
     </section>

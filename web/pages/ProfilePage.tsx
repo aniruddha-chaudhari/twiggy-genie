@@ -79,7 +79,7 @@ export function ProfilePage({ profile, onSaved }: { profile: Profile; onSaved: (
 
         <ErrorNote code={error} />
         <div className="save-row">
-          <button type="submit" className="button" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
+          <button type="submit" className="button dark" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
           <p role="status">{saved && <>Profile saved. <a href="#/">Start ordering</a></>}</p>
         </div>
       </form>

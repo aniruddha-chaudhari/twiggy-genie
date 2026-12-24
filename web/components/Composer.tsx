@@ -24,8 +24,8 @@ export function Composer({ genie }: { genie: Genie }) {
         onChange={(event) => setText(event.target.value)} onKeyDown={onKeyDown}
       />
       {genie.streaming
-        ? <button type="button" className="button plain" onClick={() => genie.stop()}>Stop</button>
-        : <button type="submit" className="button" disabled={genie.busy || !text.trim()}>Send</button>}
+        ? <button type="button" className="button" onClick={() => genie.stop()}>Stop</button>
+        : <button type="submit" className="button dark" disabled={genie.busy || !text.trim()}>Send</button>}
     </form>
   );
 }

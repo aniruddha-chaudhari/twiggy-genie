@@ -34,8 +34,8 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
-    "@fontsource-variable/baloo-2": "^5.3.1",
-    "@fontsource/mukta": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource/dm-mono": "^5.3.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
@@ -44,7 +44,7 @@
     "drizzle-kit": "^0.31.11",
     "mcp-sdk-v1": "npm:@modelcontextprotocol/sdk@^1.32.3",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2",
+    "typescript": "^5.9.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
