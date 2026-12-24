@@ -117,7 +117,7 @@ export const AddToCartInput = z.object({
   quantity: z.number().int().min(0).max(50).default(1),
   mode: z.enum(['add', 'set']).default('add').describe('"set" replaces the quantity; "set" with 0 removes the dish.'),
   replace_cart: z.boolean().default(false).describe('Empty the cart first. Only after the user agrees.'),
-  max_total: rupees.optional().describe('Strict price limit for the whole cart, stated by the user.'),
+  max_total: rupees.optional().describe('Strict price limit for the whole cart. Send it only when the user states an amount, and never raise it to make a dish fit.'),
   ...tighten,
 });
 export const CartOutput = z.object({ cart: Cart });

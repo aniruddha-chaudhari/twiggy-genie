@@ -24,13 +24,13 @@ test('a silent model is dropped after 6 seconds', async () => {
   expect(answeredBy()).toBe('b');
 });
 
-test('a failed model leads again after a minute, and is still tried if the others fail', async () => {
+test('a failed model leads again after 5 minutes, and is still tried if the others fail', async () => {
   const cooldowns = new Map<string, number>();
   const a = fakeModel('a', [rateLimited(), says('2'), says('3')]);
   const b = fakeModel('b', [says('1'), rateLimited()]);
   const ask = async () => { const { model, answeredBy } = chain([a, b], cooldowns); await model.doStream(call); return answeredBy(); };
   expect(await ask()).toBe('b');
   expect(await ask()).toBe('a'); // a is resting, but b fails, so a is asked after all
-  vi.advanceTimersByTime(61_000);
+  vi.advanceTimersByTime(5 * 60_000 + 1);
   expect(await ask()).toBe('a');
 });

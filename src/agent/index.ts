@@ -8,6 +8,7 @@ import type { Deps } from '../create-app.js';
 import type { City } from '../contract.js';
 import { conversations, users } from '../db/schema.js';
 import { AppError } from '../lib/errors.js';
+import { loadCooldowns, saveCooldowns } from './cooldowns.js';
 import { isClearYes } from './gate.js';
 import { defaultModels, type Candidate } from './models.js';
 import { placeText, systemPrompt } from './prompt.js';
@@ -25,7 +26,6 @@ export type AgentOptions = { models?: Candidate[]; connect?: ConnectMcp };
 /** /api/chat and /api/chat/confirm. */
 export function chatRoutes({ db, commerce }: Deps, { models, connect = connectMcp }: AgentOptions = {}) {
   const app = new Hono();
-  const cooldowns = new Map<string, number>();
 
   async function signIn(c: Context) {
     const token = getCookie(c, 'twiggy_session') ?? bearer(c.req.header('Authorization'));
@@ -57,10 +57,11 @@ export function chatRoutes({ db, commerce }: Deps, { models, connect = connectMc
     const history = [...conversation.messages as ModelMessage[], { role: 'user' as const, content: input.message }];
     await save(id, history, null); // closed again before the model runs
 
-    const [[profile], recentOrders, cart] = await Promise.all([
+    const [[profile], recentOrders, cart, cooldowns] = await Promise.all([
       db.select().from(users).where(eq(users.id, userId)),
       commerce.listOrders(userId, 5).catch(() => []), // helpful, but the chat works without them
       commerce.viewCart(userId).then((result) => result.cart).catch(() => null),
+      loadCooldowns(db),
     ]);
     const system = systemPrompt({
       profile: { ...profile!, city: profile!.city as City, unverified_allergens: profile!.unverifiedAllergens },
@@ -78,7 +79,10 @@ export function chatRoutes({ db, commerce }: Deps, { models, connect = connectMc
           const turn = await runTurn({
             mcp, models: models ?? defaultModels(), cooldowns, system, messages: recentTurns(history), approvedConfirmationId, writer,
           });
-          await save(id, [...history, ...turn.newMessages], turn.pendingConfirmationId);
+          await Promise.all([
+            save(id, [...history, ...turn.newMessages], turn.pendingConfirmationId),
+            saveCooldowns(db, cooldowns),
+          ]);
           writer.write({ type: 'finish', messageMetadata: { conversation_id: id, ...turn.metadata } });
         } finally {
           await mcp.close().catch(() => {});

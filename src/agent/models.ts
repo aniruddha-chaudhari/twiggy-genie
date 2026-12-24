@@ -10,7 +10,8 @@ type StreamPart = StreamResult['stream'] extends ReadableStream<infer P> ? P : n
 
 export type Candidate = { model: Model; providerOptions?: CallOptions['providerOptions'] };
 
-const COOLDOWN_MS = 60_000;
+/** Google's "high demand" periods last for minutes, not seconds. */
+const COOLDOWN_MS = 5 * 60_000;
 /** A healthy model starts within 2 to 4 seconds. A busy free one may stay silent for 30, so do not wait for it. */
 const FIRST_OUTPUT_MS = 6_000;
 
@@ -30,7 +31,7 @@ export function defaultModels(): Candidate[] {
   return candidates;
 }
 
-/** Model id to the time it may lead again. Shared by all turns on this server, so one slow model delays one message, not all. */
+/** Model id to the time it may lead again. Kept between messages by cooldowns.ts, so one slow model delays one message, not all. */
 export type Cooldowns = Map<string, number>;
 
 /**
@@ -44,7 +45,7 @@ export function fallbackModel(candidates: Candidate[], cooldowns: Cooldowns) {
   let answeredBy: string | null = null;
 
   async function doStream(options: CallOptions): Promise<StreamResult> {
-    // A model that failed in the last minute goes to the back of the queue. It is still tried before giving up.
+    // A model that failed in the last 5 minutes goes to the back of the queue. It is still tried before giving up.
     const resting = (candidate: Candidate) => (cooldowns.get(candidate.model.modelId) ?? 0) > Date.now();
     const queue = [...candidates.filter((c) => !resting(c)), ...candidates.filter(resting)];
     for (const { model, providerOptions } of queue) {

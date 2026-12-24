@@ -135,3 +135,9 @@ export const rateLimits = pgTable('rate_limits', {
   count: integer('count').notNull(),
   windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
 });
+
+/** AI models that failed recently, so the next chat message does not wait for them again. */
+export const modelCooldowns = pgTable('model_cooldowns', {
+  model: text('model').primaryKey(),
+  until: timestamp('until', { withTimezone: true }).notNull(),
+});

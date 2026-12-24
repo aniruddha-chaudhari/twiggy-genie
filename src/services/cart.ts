@@ -53,7 +53,10 @@ export async function viewCart(db: Db, userId: string) {
 
 type AddInput = z.infer<typeof AddToCartInput>;
 
-/** Saves stricter rules stated in chat. They stay until an order is placed. */
+/**
+ * Saves rules stated in chat. They stay until an order is placed.
+ * Diet and allergies can only get stricter. The price limit is the user's own money, so the latest one stated counts.
+ */
 async function saveChatRules(tx: Db, userId: string, input: AddInput) {
   await lockUser(tx, userId);
   await tx.insert(carts).values({ userId }).onConflictDoNothing();
@@ -62,13 +65,12 @@ async function saveChatRules(tx: Db, userId: string, input: AddInput) {
   const { allergens, unverified } = normaliseAllergens([
     ...cart!.extraAllergens, ...cart!.extraUnverifiedAllergens, ...(input.exclude_allergens ?? []),
   ]);
-  const limits = [cart!.maxTotal, input.max_total].filter((n) => n != null);
   await tx.update(carts).set({
     extraDiet: input.diet ? stricterDiet(input.diet, cart!.extraDiet) : cart!.extraDiet,
     extraAllergens: allergens,
     extraUnverifiedAllergens: unverified,
     // replace_cart sets a new limit, but only if the replacement succeeds. See changeCart.
-    ...(!input.replace_cart && { maxTotal: limits.length ? Math.min(...limits) : null }),
+    ...(!input.replace_cart && { maxTotal: input.max_total ?? cart!.maxTotal }),
   }).where(eq(carts.userId, userId));
 }
 

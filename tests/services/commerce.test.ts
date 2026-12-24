@@ -157,12 +157,13 @@ describe('cart', () => {
     expect((await shop.viewCart(u)).cart).toMatchObject({ total: 1, rules: { max_total: null } });
     expect((await add(u, 'T-other', { replace_cart: true })).cart.items.map((i) => i.dish.id)).toEqual(['T-other']);
   });
-  test('the price limit holds until replace_cart, and can only go down', async () => {
+  test('the price limit holds until the user states another one or replaces the cart', async () => {
     const u = await newUser();
     await add(u, 'T-1000', { max_total: 1001 });
     await add(u, 'T-1'); // exactly at the limit
-    await expect(add(u, 'T-1', { max_total: 5000 })).rejects.toEqual(code('PRICE_LIMIT'));
+    await expect(add(u, 'T-1')).rejects.toEqual(code('PRICE_LIMIT'));
     expect((await shop.viewCart(u)).cart).toMatchObject({ total: 1001, rules: { max_total: 1001 } });
+    expect((await add(u, 'T-1', { max_total: 1002 })).cart).toMatchObject({ total: 1002, rules: { max_total: 1002 } });
     expect((await add(u, 'T-1000', { quantity: 2, replace_cart: true })).cart.rules.max_total).toBeNull();
     // A lower limit makes the cart too expensive: reducing it works, ordering it does not.
     await expect(add(u, 'T-1', { max_total: 500 })).rejects.toEqual(code('PRICE_LIMIT'));
