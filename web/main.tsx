@@ -1,3 +1,8 @@
+import '@fontsource-variable/hanken-grotesk';
+import '@fontsource/dm-mono/400.css';
+import './styles.css';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { App } from './App.js';
 
-createRoot(document.getElementById('root')!).render(<h1>Twiggy Genie</h1>);
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

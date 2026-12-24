@@ -1,0 +1,93 @@
+/**
+ * Pixel drawings as text: one character is one pixel, and the letter picks a colour below.
+ * "." is empty. "w" is an eye, which Sprite.tsx makes blink.
+ */
+export const COLOURS: Record<string, string> = {
+  b: '#2f7bff', d: '#1747b8', w: '#ffffff', h: '#ffffff', y: '#ffc62e', o: '#e08a00', r: '#f0503c',
+  g: '#22b455', s: '#c98253', k: '#141416', l: '#b9a3ff', t: '#c47a3a', c: '#5fd0ff',
+};
+
+export const SPRITES = {
+  genie: [
+    '.....dd.....',
+    '....dddd....',
+    '...yyyyyy...',
+    '..bbbbbbbb..',
+    '..bwbbbbwb..',
+    '..bwbbbbwb..',
+    '..bbbbbbbb..',
+    '...bbddbb...',
+    '.bbbbbbbbbb.',
+    'bbybbbbbbybb',
+    '.bbbbbbbbbb.',
+    '...bbbbbb...',
+    '....ccccc...',
+    '......ccc...',
+    '.......cc...',
+    '........c...',
+  ],
+  lamp: [
+    '......o.........',
+    '.....yyy........',
+    '....ooooo.......',
+    'y.yyyyyyyyy..yy.',
+    '.yyyyyyyyyyyy..y',
+    '..yyyhyyyyyy..y.',
+    '...yyyyyyyyyyy..',
+    '.....yyyyyy.....',
+    '....oooooooo....',
+  ],
+  scooter: [
+    '......rr.......',
+    '.....rrrr......',
+    '.....rrsk......',
+    '......ss.......',
+    'oooo.bbbb..k...',
+    'oyyo.bbbbbkk...',
+    'oyyo.bbb..rr...',
+    'oooo.kkkk.rrh..',
+    'rrrrrrkkk.rr...',
+    'rrrrrrrkkrrrr..',
+    '.kkk......kkk..',
+    '.khk......khk..',
+    '.kkk......kkk..',
+  ],
+  chilli: [
+    '......gg..',
+    '.....gg...',
+    '....rrr...',
+    '...rhrr...',
+    '..rhrr....',
+    '.rrrrr....',
+    '.rrrr.....',
+    'rrrr......',
+    'rr........',
+    '..........',
+  ],
+  bowl: [
+    '...g..r...',
+    '..yygyyy..',
+    '.yryyyygy.',
+    'yygyyryyyy',
+    'dddddddddd',
+    'dcdddddddd',
+    '.dcdddddd.',
+    '..dddddd..',
+    '...dddd...',
+    '..........',
+  ],
+  chai: [
+    '...l..l...',
+    '..l..l....',
+    '...l..l...',
+    '.cccccccc.',
+    '.cttttttc.',
+    '.cthttttc.',
+    '..ctttttc.',
+    '..cttttc..',
+    '..cttttc..',
+    '..cccccc..',
+  ],
+} satisfies Record<string, string[]>;
+
+export type SpriteName = keyof typeof SPRITES;
