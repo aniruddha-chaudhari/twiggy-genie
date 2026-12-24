@@ -1,11 +1,14 @@
-import { expect, test } from 'vitest';
+import { beforeAll, expect, test } from 'vitest';
+import type { Db } from '../../src/db/client.js';
 import { issueToken } from '../../src/auth/tokens.js';
 import { createApp } from '../../src/create-app.js';
 import { createCommerce } from '../../src/services/index.js';
 import { testDb, testUser } from '../support/db.js';
 
+let db: Db;
+beforeAll(async () => { db = await testDb(); });
+
 test('an unknown allergy said in chat blocks adding until the user saves their profile on the web', async () => {
-  const db = await testDb();
   const commerce = createCommerce(db);
   const app = createApp(db, commerce);
   const user = await testUser(db);
