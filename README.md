@@ -12,7 +12,7 @@ The main idea: **the AI suggests, the code decides.** Diet, allergy, budget and 
 
 Ordering and delivery are simulated. No money moves and no food arrives.
 
-**Live link:** `TODO(T8): live link`
+**Live link:** https://twiggy-genie-tau-one.vercel.app
 
 **Read next:** [ARCHITECTURE.md](ARCHITECTURE.md) (how it works), [docs/DECISIONS.md](docs/DECISIONS.md) (why), [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) (a 20-minute tour of the code).
 
@@ -21,7 +21,8 @@ Ordering and delivery are simulated. No money moves and no food arrives.
 | Folder | What it holds |
 |---|---|
 | `src/contract.ts` | Shapes shared by REST, MCP, the agent and the web app |
-| `src/index.ts`, `src/create-app.ts` | Vercel entry file, and the function that wires the backend together |
+| `api/index.ts` | The one Vercel function. It loads `src/index.ts` |
+| `src/index.ts`, `src/create-app.ts` | The production app, and the function that wires the backend together |
 | `src/db/` | Schema, connection, dataset seed |
 | `src/services/` | Business rules: search, cart, confirmation, orders, diet and allergy checks |
 | `src/auth/` | Passwords, tokens, sessions |
@@ -51,7 +52,7 @@ pnpm dev:web            # web app, in a second terminal
 |---|---|---|
 | `DATABASE_URL` | Yes | Postgres connection string. On Neon, use the pooled one |
 | `GEMINI_API_KEY` | For Genie's chat | Google AI Studio key, from a project with no billing attached |
-| `GROQ_API_KEY` | No | Backup model for Genie's chat |
+| `GROQ_API_KEY` | No | Two backup models for Genie's chat |
 
 The commerce API and the MCP server make no model calls, so they work without an AI key.
 
@@ -64,7 +65,7 @@ Every MCP call needs a token. There are two ways to get one.
 **1. One request.** This creates a new test user and returns a token that lasts 30 days. No sign-up is needed.
 
 ```
-curl -X POST http://localhost:3000/api/eval/token \
+curl -X POST https://twiggy-genie-tau-one.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
@@ -72,7 +73,7 @@ curl -X POST http://localhost:3000/api/eval/token \
 The same in PowerShell:
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/eval/token -ContentType 'application/json' -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+Invoke-RestMethod -Method Post -Uri https://twiggy-genie-tau-one.vercel.app/api/eval/token -ContentType 'application/json' -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
 The answer is `{"token":"twg_..."}`.
@@ -84,13 +85,13 @@ The answer is `{"token":"twg_..."}`.
 
 **2. The web app.** Sign up or press "Try demo", open the MCP tokens page and create a token. It is shown once. You can revoke it on the same page.
 
-To use the live site, replace `http://localhost:3000` with the live link.
+These use the live site. For a local server, replace the address with `http://localhost:3000`.
 
 A token works like a password for that user's cart and orders. Do not commit it.
 
 ## Connect an MCP client
 
-`TODO(T8): connect each client below to the live link and confirm its steps`
+Checked on the live link on 24 Dec 2026: MCP Inspector 2.20.0, and `mcp-remote` 0.19.1, the bridge that Claude Desktop uses. The automated tests also order through the official MCP SDK, versions 1 and 2. The Claude Desktop and Cursor apps themselves were not tested.
 
 ### Claude Desktop
 
@@ -104,7 +105,7 @@ Its config file starts local programs only. The `mcp-remote` package is a small 
   "mcpServers": {
     "twiggy": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "http://localhost:3000/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+      "args": ["-y", "mcp-remote", "https://twiggy-genie-tau-one.vercel.app/mcp", "--header", "Authorization:${AUTH_HEADER}"],
       "env": { "AUTH_HEADER": "Bearer twg_YOUR_TOKEN" }
     }
   }
@@ -115,7 +116,7 @@ Its config file starts local programs only. The `mcp-remote` package is a small 
 
 There is no space after `Authorization:` on purpose. On Windows, spaces inside `args` can break the command, so the value with a space sits in `env`.
 
-Claude can also add a remote server as a custom connector. That connection comes from Anthropic's servers, so it needs the live link and cannot reach `localhost`. If the dialog offers "API key", paste the token and send it as "Authorization: Bearer".
+Claude can also add a remote server as a custom connector. That connection comes from Anthropic's servers, so it cannot reach `localhost`. If the dialog offers "API key", paste the token and send it as "Authorization: Bearer".
 
 ### Cursor
 
@@ -125,7 +126,7 @@ Add this to `.cursor/mcp.json` in a project, or to `~/.cursor/mcp.json` for all 
 {
   "mcpServers": {
     "twiggy": {
-      "url": "http://localhost:3000/mcp",
+      "url": "https://twiggy-genie-tau-one.vercel.app/mcp",
       "headers": { "Authorization": "Bearer twg_YOUR_TOKEN" }
     }
   }
@@ -137,7 +138,7 @@ Add this to `.cursor/mcp.json` in a project, or to `~/.cursor/mcp.json` for all 
 List the tools from a terminal:
 
 ```
-npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http --method tools/list --header "Authorization: Bearer twg_YOUR_TOKEN"
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-tau-one.vercel.app/mcp --transport http --method tools/list --header "Authorization: Bearer twg_YOUR_TOKEN"
 ```
 
 Or run `npx @modelcontextprotocol/inspector` for the web page. Choose the HTTP transport, enter the `/mcp` address and add the same `Authorization` header.
@@ -171,14 +172,14 @@ pnpm build
 
 The tests need no database, no internet and no AI key. They run on PGlite, which is Postgres in memory, with the real migrations and the full dataset.
 
-There are two evals. Both need a running server.
+There are two evals. Both test a running server from the outside.
 
 | Command | What it does | Uses an AI model? |
 |---|---|---|
 | `pnpm eval` | Runs the 40 sample intents through Genie | Yes, so it uses the free daily quota |
 | `pnpm eval:mcp` | Runs 15 tricky ordering tasks straight on `/mcp` | No |
 
-`TODO(T8): how to pass the server address to both eval commands`
+Both take the server address: `pnpm eval --base https://twiggy-genie-tau-one.vercel.app`. Without it they use `http://localhost:3000`. `pnpm eval` saves after each intent, so running it again continues where it stopped.
 
 Code decides pass or fail by reading the carts, orders and tool calls. No AI model marks the results.
 
@@ -204,6 +205,6 @@ Code decides pass or fail by reading the carts, orders and tool calls. No AI mod
 - **Delivery is a simulation.** Every order finishes in 2 minutes, whatever its ETA says.
 - **The total is dish prices only.** The dataset has no delivery fee or tax.
 - **Opening hours are display only.** The `is_open` field decides if a restaurant takes orders.
-- **Free model quotas are small.** If all four models are busy, Genie says so and asks you to try again.
+- **Free model quotas are small.** Genie tries six models. If all are busy, it says so and asks you to try again.
 - **The first request after a quiet time is slower.** The free database sleeps after 5 minutes and wakes on the next query.
-- `TODO(T8): limits found on the live site`
+- **Genie can be slow at busy times.** Google's free models are often overloaded. The first message may wait about 12 seconds before a working model answers. Later messages skip the busy ones.

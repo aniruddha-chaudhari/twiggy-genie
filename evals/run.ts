@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { intents } from './lib/dataset.js';
 import { markdown, summarise } from './lib/report.js';
 import { runIntent, type IntentResult } from './lib/run-intent.js';
+import { scoreIntent } from './lib/score.js';
 
 const { values: args } = parseArgs({
   options: {
@@ -35,7 +36,12 @@ if (existsSync(file) && !only) {
   else {
     const saved: Saved = JSON.parse(readFileSync(file, 'utf8'));
     if (saved.base !== base) throw new Error(`Saved results are from ${saved.base}. Use --fresh to start again.`);
-    results = saved.results;
+    // Mark the saved conversations again, so every result follows the current rules in score.ts.
+    results = saved.results.map((r) => {
+      if (r.status === 'not_run') return r;
+      const { pass, violations, failures } = scoreIntent(intents.find((i) => i.id === r.id)!, r.transcript);
+      return { ...r, status: pass ? 'pass' : 'fail', violations, failures };
+    });
   }
 }
 

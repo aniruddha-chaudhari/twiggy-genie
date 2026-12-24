@@ -76,9 +76,9 @@ Each entry says what we chose, why, and what we rejected. The cost is listed whe
 - **Rejected:** calling the service functions directly. It is faster, but then there are two paths to test.
 - **Exception:** the Confirm button calls the service directly. No model is needed there.
 
-### 15. Four models, tried in order
-- **Order:** `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, then `gpt-oss-120b` on Groq.
-- **Why:** free quotas are small. When one model is rate limited, the next one takes over. Groq is a different company, so it helps if Google has an outage.
+### 15. Six models, tried in order
+- **Order:** `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, then `gpt-oss-120b` and `qwen3.8-27b` on Groq.
+- **Why:** free quotas are small and counted per model. When one model is rate limited, the next one takes over. Groq is a different company, so it helps if Google has an outage.
 - **Rejected:** one model, which would stop the chat when its quota ends. Also a paid plan, because the budget is zero.
 - **Cost:** answers can differ between models. Safety does not, because the rules are in code.
 
@@ -86,3 +86,18 @@ Each entry says what we chose, why, and what we rejected. The cost is listed whe
 - **Why:** "Is there peanut in this order?" has an exact answer. We look it up in `data/dishes.json`, separately from the server, so a server bug cannot hide a mistake.
 - **Rejected:** an AI judge. It can be wrong, it gives different answers on different days, and it uses quota.
 - **Cost:** we do not measure how friendly or clear the replies are.
+
+## Changed after testing the live site
+
+### 17. Descriptive words in a search become filters
+- **Why:** Genie searched for "spicy veg" and found nothing, because no dish has that name. Now "spicy", "mild", "veg" and "jain" filter on the dish data.
+- **Rejected:** fixing it only in Genie's prompt. Other assistants use the same server and would make the same mistake.
+
+### 18. The latest price limit counts
+- **Why:** a user who said "under 300" and then "under 600" was held to 300. It is their money, so the newest amount wins.
+- **Rejected:** letting limits only go down. That rule is right for allergies, where a mistake is dangerous. Those still only get stricter.
+- **Cost:** a model could send a higher limit by itself. The user would still see the total before saying yes.
+
+### 19. One `api/index.ts` function plus static files
+- **Why:** Vercel's Hono preset did not publish the web files that our build creates, so the home page returned 404.
+- **Rejected:** serving the files from Hono. The CDN is faster and costs no function time.

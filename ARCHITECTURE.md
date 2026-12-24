@@ -3,7 +3,6 @@
 **In one line:** many ways in, one set of rules, one database.
 
 This file describes the design in [src/contract.ts](src/contract.ts) and [docs/TICKETS.md](docs/TICKETS.md).
-`TODO(T8): check this file against the merged code`
 
 ## System diagram
 
@@ -259,7 +258,7 @@ On Vercel, our code runs in short-lived instances. There may be several at once 
 | Problem | What we do |
 |---|---|
 | No background job can keep running | Compute order status from `placed_at` when someone asks |
-| Instances do not share memory | Keep carts, conversations and rate limits in Postgres |
+| Instances do not share memory | Keep carts, conversations, rate limits and the list of busy models in Postgres |
 | An MCP session could land on another instance | Make the MCP server stateless. Each request carries its token |
 | Two instances may place the same order | Lock the user's row, and keep `confirmation_id` unique |
 | A function may run for 300 seconds at most | The live tracker closes before that and the browser reconnects |
@@ -281,4 +280,4 @@ A cancelled order shows `CANCELLED`. That comes from its `cancelled_at` time.
 
 ### When a model is busy
 
-Genie tries four models in order: `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, then `gpt-oss-120b` on Groq. If all four fail, it says "busy, try again". The switch never repeats an action, so nothing is added to the cart twice.
+Genie tries six models in order: `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, then `gpt-oss-120b` and `qwen3.8-27b` on Groq. A model that stays silent for 6 seconds is skipped. Failed models rest for 1 to 5 minutes, and that list is kept in Postgres so every instance knows it. If all six fail, it says "busy, try again". The switch never repeats an action, so nothing is added to the cart twice.

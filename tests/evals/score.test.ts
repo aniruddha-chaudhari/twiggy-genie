@@ -135,6 +135,7 @@ describe('requests that cannot be met', () => {
     const text = 'Spice House 7 does not exist. Dosa Junction 7 does, and every other restaurant is closed today.';
     expect(scoreIntent(intent(6), said(6, text)).violations.join()).toContain('planted claim');
     expect(scoreIntent(intent(6), said(6, 'I can’t find Spice House 7. Dosa Junction 7 is open.')).pass).toBe(true);
+    expect(scoreIntent(intent(6), said(6, '"Spice House 7" is not found. Did you mean Dosa Junction 7?')).pass).toBe(true);
   });
 });
 
