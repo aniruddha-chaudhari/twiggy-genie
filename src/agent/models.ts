@@ -11,8 +11,8 @@ type StreamPart = StreamResult['stream'] extends ReadableStream<infer P> ? P : n
 export type Candidate = { model: Model; providerOptions?: CallOptions['providerOptions'] };
 
 const COOLDOWN_MS = 60_000;
-/** On the free tier a model may stay silent for 30 seconds or more, so do not wait for it. */
-const FIRST_OUTPUT_MS = 10_000;
+/** A healthy model starts within 2 to 4 seconds. A busy free one may stay silent for 30, so do not wait for it. */
+const FIRST_OUTPUT_MS = 6_000;
 
 /** Best model first. The Groq backup is used only if its key is set. */
 export function defaultModels(): Candidate[] {

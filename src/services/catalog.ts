@@ -29,20 +29,53 @@ export const toDish = (d: typeof dishes.$inferSelect): Dish => ({
 });
 
 /** Lower-case words without plurals: "Brownies" and "brownie" both become "browny". */
-function words(text: string) {
-  return (text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
-    .map((w) => (w.length > 3 && !w.endsWith('ss') ? w.replace(/s$/, '').replace(/ie$/, 'y') : w))
-    .filter((w) => w !== 'food'); // "chinese food" means "chinese"
-}
+const words = (text: string) => (text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
+  .map((w) => (w.length > 3 && !w.endsWith('ss') ? w.replace(/s$/, '').replace(/ie$/, 'y') : w));
+
 const hasAll = (text: string, wanted: string[]) => {
   const present = words(text);
   return wanted.every((w) => present.includes(w));
 };
 
-/** All query words are in the dish name or the cuisine, or the query names the restaurant itself. */
-function matchesQuery(query: string | undefined, dish: { name: string }, restaurant: { name: string; cuisine: string }) {
-  if (!query) return true;
-  return hasAll(`${dish.name} ${restaurant.cuisine}`, words(query)) || hasAll(query, words(restaurant.name));
+/** Words that describe no particular dish. "Chinese food for dinner" means "chinese". */
+const FILLER = new Set(['food', 'dish', 'dishe', 'meal', 'item', 'something', 'anything', 'some', 'a', 'an', 'the', 'and', 'or',
+  'for', 'with', 'good', 'best', 'nice', 'tasty', 'cheap', 'breakfast', 'lunch', 'dinner']);
+
+/**
+ * People and AI models put descriptions in the search text: "spicy veg", "mild jain curry".
+ * No dish is named "spicy", so those words become filters on the dish data. The rest must match a name.
+ */
+export function readQuery(query = '') {
+  let text = ` ${query.toLowerCase().replace(/[-_]/g, ' ')} `;
+  const take = (pattern: RegExp) => {
+    const found = pattern.test(text);
+    text = text.replace(pattern, ' ');
+    return found;
+  };
+  // The negative forms go first, because "non veg" also contains "veg".
+  const mild = take(/\b(non spicy|not (too |very )?spicy|less spicy|mild)\b/);
+  const spicy = take(/\b((very |extra )?spicy|teekha|tikha|hot)\b/);
+  const nonveg = take(/\b(non ?veg|non ?vegetarian)\b/);
+  const jain = take(/\bjain\b/);
+  const veg = take(/\b(pure veg|veg|veggie|vegetarian)\b/);
+  return {
+    words: words(text).filter((w) => !FILLER.has(w)),
+    minSpice: spicy ? 3 : 0,
+    maxSpice: mild ? 2 : 5,
+    jain,
+    vegType: veg || jain ? 'veg' : nonveg ? 'nonveg' : null,
+  };
+}
+
+/** The dish fits the query, or the query names the restaurant itself. */
+function queryMatcher(query: string | undefined) {
+  const wanted = readQuery(query);
+  return (dish: typeof dishes.$inferSelect, restaurant: { name: string; cuisine: string }) => !query
+    || (hasAll(`${dish.name} ${restaurant.cuisine}`, wanted.words)
+      && dish.spiceLevel >= wanted.minSpice && dish.spiceLevel <= wanted.maxSpice
+      && (!wanted.jain || dish.jainFriendly)
+      && (!wanted.vegType || dish.vegType === wanted.vegType))
+    || hasAll(query, words(restaurant.name));
 }
 
 /** The user and the rules now in force, including what was said earlier in chat. */
@@ -65,13 +98,14 @@ export async function searchRestaurants(
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
     .where(and(eq(restaurants.city, user.city), eq(restaurants.isOpen, true)));
 
+  const matches = queryMatcher(input.query);
   const found = new Map<string, z.infer<typeof SearchOutput>['restaurants'][number]>();
   const reasons = new Set<string>();
   let hiddenCount = 0;
 
   for (const { restaurant: r, dish: d } of rows) {
     const eta = etaMinutes(d.prepMinutes, distanceKm(user, r));
-    const wanted = matchesQuery(input.query, d, r)
+    const wanted = matches(d, r)
       && (!input.cuisine || hasAll(r.cuisine, words(input.cuisine)))
       && (!input.veg_only || d.vegType === 'veg')
       && d.price <= (input.max_price ?? Infinity)
@@ -117,10 +151,11 @@ export async function getMenu(
 
   const restaurant = toRestaurant(row, user);
   const closedOrFar = restaurantProblems(restaurant, user.city);
+  const matches = queryMatcher(input.query);
   const menu = await db.select().from(dishes).where(eq(dishes.restaurantId, row.id)).orderBy(dishes.id);
   return {
     restaurant,
-    dishes: menu.filter((d) => matchesQuery(input.query, d, row)).map((d) => {
+    dishes: menu.filter((d) => matches(d, row)).map((d) => {
       const dish = toDish(d);
       const blocked = [...dishProblems(dish, rules), ...closedOrFar].map((p) => p.message);
       return { ...dish, allowed: blocked.length === 0, blocked_reasons: blocked };

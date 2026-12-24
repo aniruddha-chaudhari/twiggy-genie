@@ -10,14 +10,14 @@ const chain = (models: MockLanguageModelV4[], cooldowns = new Map<string, number
   fallbackModel(models.map((model): Candidate => ({ model })), cooldowns);
 const call = { prompt: [] };
 
-test('a silent model is dropped after 10 seconds', async () => {
+test('a silent model is dropped after 6 seconds', async () => {
   const silent = new MockLanguageModelV4({
     modelId: 'silent',
     doStream: ({ abortSignal }) => new Promise((_, reject) => { abortSignal!.addEventListener('abort', () => reject(abortSignal!.reason)); }),
   });
   const { model, answeredBy } = chain([silent, fakeModel('b', [says('Hi')])]);
   const reply = model.doStream(call);
-  await vi.advanceTimersByTimeAsync(9_900);
+  await vi.advanceTimersByTimeAsync(5_900);
   expect(answeredBy()).toBeNull();
   await vi.advanceTimersByTimeAsync(200);
   await reply;

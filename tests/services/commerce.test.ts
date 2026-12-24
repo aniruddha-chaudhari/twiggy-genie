@@ -48,6 +48,21 @@ describe('search and menu', () => {
     expect(out.hidden.count).toBeGreaterThan(0);
     expect(out.hidden.reasons).toEqual(['Prawn Curry contains shellfish']);
   });
+  test('descriptive words in the search text become filters', async () => {
+    const u = await newUser({ diet: 'nonveg', city: 'Chennai' });
+    const find = async (query: string) => (await shop.searchRestaurants(u, { query, limit: 20 })).restaurants.flatMap((r) => r.dishes);
+    const check = async (query: string, fits: (d: Awaited<ReturnType<typeof find>>[number]) => boolean) => {
+      const found = await find(query);
+      expect(found.length, query).toBeGreaterThan(0);
+      expect(found.filter((d) => !fits(d)), query).toEqual([]);
+    };
+    await check('spicy veg', (d) => d.spice_level >= 3 && d.veg_type === 'veg');
+    await check('something spicy for dinner', (d) => d.spice_level >= 3);
+    await check('not too spicy', (d) => d.spice_level <= 2);
+    await check('non-veg biryani', (d) => d.veg_type === 'nonveg' && /biryani/i.test(d.name));
+    await check('jain food', (d) => d.jain_friendly && d.veg_type === 'veg');
+    expect(await find('spicy unicorn')).toEqual([]);
+  });
   test('results obey every filter, and the output matches the contract with no description', async () => {
     const u = await newUser({ diet: 'veg', allergens: ['peanut'] });
     const out = await shop.searchRestaurants(u, { max_price: 300, max_eta_minutes: 40, min_spice: 3, min_rating: 3.5, limit: 20 });

@@ -86,7 +86,7 @@ const tighten = {
 };
 
 export const SearchInput = z.object({
-  query: z.string().max(100).optional().describe('Dish name or cuisine words, for example "chicken biryani".'),
+  query: z.string().max(100).optional().describe('Dish, cuisine or restaurant name, for example "chicken biryani". Leave it out to browse. Put taste, price, time, diet and allergies in the other fields.'),
   cuisine: z.string().max(50).optional(),
   veg_only: z.boolean().optional(),
   max_price: rupees.optional().describe('Highest price for one dish, in rupees.'),
