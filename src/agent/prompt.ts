@@ -6,13 +6,14 @@ type Context = {
   recentOrders: Order[];
   cart: Cart | null;
   canPlaceOrder: boolean;
+  hinglish: boolean;
   now?: Date;
 };
 
 /** Everything the model is told. Safety does not depend on it: the rules are also enforced in code. */
-export function systemPrompt({ profile, recentOrders, cart, canPlaceOrder, now = new Date() }: Context) {
+export function systemPrompt({ profile, recentOrders, cart, canPlaceOrder, hinglish, now = new Date() }: Context) {
   const list = (items: string[]) => items.join(', ') || 'none';
-  return `You are Genie, a friendly food-ordering assistant for ${profile.city}. Reply in the language of the user's latest message: English for English, Hinglish only for Hinglish. Keep replies under 80 words. Prices are in rupees.
+  return `You are Genie, a friendly food-ordering assistant for ${profile.city}. ${hinglish ? 'Reply in Hinglish, as the user does.' : 'Reply in English only.'} Keep replies under 80 words. Prices are in rupees.
 
 ABOUT THE USER
 - Diet: ${profile.diet}. Allergens: ${list(profile.allergens)}. Allergies we cannot check: ${list(profile.unverified_allergens)}.
@@ -41,6 +42,10 @@ RULES
     : 'You cannot place an order in this turn, and must never say one was placed. If the user wants to order what is in the cart, call preview_order.'}
 - Cancel an order only when the user asks for it.`;
 }
+
+const HINGLISH = /\b(kuch|khana|khane|chahiye|hai|hain|mujhe|mera|mere|kya|kaun|nahi|nahin|haan|karo|kardo|kar do|kar de|mangwa|bhai|yaar|accha|acha|thoda|halka|teekha|se kam|ke andar|aur|wala|wali|ka|ki)\b|[\u0900-\u097F]/i;
+/** Decided in code, because a small model answered English messages in Hinglish. */
+export const isHinglish = (message: string) => HINGLISH.test(message);
 
 function indiaTime(now: Date) {
   const time = new Intl.DateTimeFormat('en-IN', {

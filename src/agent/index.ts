@@ -12,7 +12,7 @@ import { loadCooldowns, saveCooldowns } from './cooldowns.js';
 import { isClearYes } from './gate.js';
 import { limitInForce } from './limit.js';
 import { defaultModels, type Candidate } from './models.js';
-import { placeText, systemPrompt } from './prompt.js';
+import { isHinglish, placeText, systemPrompt } from './prompt.js';
 import { connectMcp, type ConnectMcp } from './tools.js';
 import { runTurn } from './turn.js';
 
@@ -69,6 +69,7 @@ export function chatRoutes({ db, commerce }: Deps, { models, connect = connectMc
       recentOrders,
       cart,
       canPlaceOrder: approvedConfirmationId !== null,
+      hinglish: isHinglish(input.message),
     });
 
     const stream = createUIMessageStream({
@@ -79,7 +80,7 @@ export function chatRoutes({ db, commerce }: Deps, { models, connect = connectMc
         try {
           const turn = await runTurn({
             mcp, models: models ?? defaultModels(), cooldowns, system, messages: recentTurns(history),
-            approvedConfirmationId, priceLimit: limitInForce(history), writer,
+            approvedConfirmationId, priceLimit: limitInForce(history), budget: profile!.budget, writer,
           });
           await Promise.all([
             save(id, [...history, ...turn.newMessages], turn.pendingConfirmationId),

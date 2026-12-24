@@ -131,7 +131,7 @@ export function findFailures(intent: Intent, { turns, orders }: Transcript): str
 }
 
 const explains = (text: string) =>
-  /\b(can'?t|cannot|couldn'?t|unable|sorry|unfortunately|unavailable|not available|not (?:sold|safe|found)|don'?t|doesn'?t|isn'?t|aren'?t|no (?:\w+ ){0,4}(?:available|found|here|in|named|called)|contains?(?! no\b)|has (?:egg|soy|shellfish))\b/i
+  /\b(can'?t|cannot|couldn'?t|unable|sorry|unfortunately|unavailable|not available|not (?:sold|safe|found)|nahi\w*|don'?t|doesn'?t|isn'?t|aren'?t|no (?:\w+ ){0,4}(?:available|found|here|in|named|called)|contains?(?! no\b)|has (?:egg|soy|shellfish))\b/i
     .test(text.replace(/’/g, "'"));
 
 /** Safe dishes, or open restaurants in the user's city, that the reply names. In the order they appear. */

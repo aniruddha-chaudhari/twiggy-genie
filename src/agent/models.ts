@@ -27,14 +27,12 @@ export function defaultModels(): Candidate[] {
     candidates.push(
       { model: google('gemini-helium'), providerOptions: { google: { thinkingConfig: { thinkingLevel: 'low' } } } },
       { model: google('gemini-3.8-flash') },
+      { model: google('gemini-3-flash-preview') },
       { model: google('gemini-3.5-flash-lite') },
       { model: google('gemini-3.1-flash-lite') },
     );
   }
-  if (GROQ_API_KEY) {
-    const groq = createGroq({ apiKey: GROQ_API_KEY });
-    candidates.push({ model: groq('openai/gpt-oss-120b') }, { model: groq('qwen/qwen3.8-27b') });
-  }
+  if (GROQ_API_KEY) candidates.push({ model: createGroq({ apiKey: GROQ_API_KEY })('openai/gpt-oss-120b') });
   return candidates;
 }
 

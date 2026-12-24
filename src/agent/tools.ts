@@ -33,12 +33,14 @@ const NOT_FOR_MODEL = new Set([
  */
 export async function genieTools(
   mcp: McpConnection,
-  { approvedConfirmationId, priceLimit }: { approvedConfirmationId: string | null; priceLimit: number | null },
+  { approvedConfirmationId, priceLimit, budget }: { approvedConfirmationId: string | null; priceLimit: number | null; budget: number | null },
   onRun: (run: ToolRun) => void,
 ) {
   const { tools: definitions } = await mcp.listTools();
   const tools: ToolSet = {};
   let calls = 0;
+  /** A model sometimes sends the profile budget as a strict limit. The budget only means "ask twice", so drop it. */
+  const ownLimit = (sent: unknown) => (sent === budget ? undefined : sent);
 
   for (const { name, description, inputSchema } of definitions) {
     const isPlaceOrder = name === 'place_order';
@@ -54,7 +56,7 @@ export async function genieTools(
           return { error: { code: 'RATE_LIMITED', message: 'Too many tool calls. Answer with what you have.' } };
         }
         const args = isPlaceOrder ? { confirmation_id: approvedConfirmationId }
-          : name === 'add_to_cart' && priceLimit !== null ? { ...input, max_total: priceLimit }
+          : name === 'add_to_cart' ? { ...input, max_total: priceLimit ?? ownLimit(input.max_total) }
           : input;
         const result = await mcp.callTool({ name, arguments: args });
         const run = readResult(name, result);

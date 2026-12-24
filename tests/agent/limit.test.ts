@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { isHinglish } from '../../src/agent/prompt.js';
 import { limitInForce, statedLimit } from '../../src/agent/limit.js';
 
 test.each([
@@ -17,3 +18,8 @@ test('a limit lasts over later messages, the newest one counts, and an order end
   expect(limitInForce([...chat, user('ok under 300 then')])).toBe(300);
   expect(limitInForce([...chat, genie('Order placed with **X**: ₹100'), user('something else')])).toBeNull();
 });
+
+test.each([
+  ['kuch halka sa khana hai', true], ['300 se kam mein', true], ['haan kar do', true], ['मुझे खाना चाहिए', true],
+  ['chicken biryani for two', false], ['order 10 paneer biryanis for the office', false], ['make it two', false],
+])('Hinglish or not: %s', (text, expected) => { expect(isHinglish(text)).toBe(expected); });

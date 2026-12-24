@@ -16,6 +16,7 @@ export type Turn = {
   approvedConfirmationId: string | null;
   /** The price limit the user has stated, or null. See `limitInForce`. */
   priceLimit: number | null;
+  budget: number | null;
   writer: UIMessageStreamWriter;
 };
 

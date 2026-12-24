@@ -5,6 +5,7 @@ import type { IntentResult } from './run-intent.js';
 const PRICES: Record<string, { input: number; output: number }> = {
   'gemini-helium': { input: 1.5, output: 7.5 },
   'gemini-3.8-flash': { input: 0.75, output: 3.75 }, // until 31 Dec 2026
+  'gemini-3-flash-preview': { input: 0.5, output: 3 },
   'gemini-3.5-flash-lite': { input: 0.3, output: 2.5 },
   'gemini-3.1-flash-lite': { input: 0.25, output: 1.5 },
   'gpt-oss-120b': { input: 0.33, output: 0.71 }, // console.groq.com/docs/model/openai/gpt-oss-120b
