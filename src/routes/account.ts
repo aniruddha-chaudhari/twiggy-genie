@@ -5,7 +5,7 @@ import { rateLimit } from '../auth/rate-limit.js';
 import { issueToken, revokeToken } from '../auth/tokens.js';
 import { toProfile } from '../auth/users.js';
 import type { Deps } from '../create-app.js';
-import { tokens, users } from '../db/schema.js';
+import { carts, tokens, users } from '../db/schema.js';
 import { AppError } from '../lib/errors.js';
 import { cityCentre } from '../services/geo.js';
 import { normaliseAllergens } from '../services/allergens.js';
@@ -26,11 +26,23 @@ export function accountRoutes({ db }: Deps) {
   app.patch('/me', auth, requireSession, async (c) => {
     const { allergens, ...fields } = await readBody(c, ProfilePatch);
     const known = allergens && normaliseAllergens(allergens);
-    const [user] = await db.update(users).set({
-      ...fields,
-      ...(known && { allergens: known.allergens, unverifiedAllergens: known.unverified }),
-      ...(fields.city && await cityCentre(db, fields.city)),
-    }).where(eq(users.id, c.var.auth.userId)).returning();
+    const centre = fields.city && await cityCentre(db, fields.city);
+    const { userId } = c.var.auth;
+
+    const user = await db.transaction(async (tx) => {
+      const [row] = await tx.update(users).set({
+        ...fields,
+        ...(known && { allergens: known.allergens, unverifiedAllergens: known.unverified }),
+        ...centre,
+      }).where(eq(users.id, userId)).returning();
+      // Saving diet or allergies here is the one way to loosen rules stated in chat. Without it, an
+      // allergy we have no data for ("mushroom") would block this person from ever ordering again.
+      if (known || fields.diet) {
+        await tx.update(carts).set({ extraDiet: null, extraAllergens: [], extraUnverifiedAllergens: [] })
+          .where(eq(carts.userId, userId));
+      }
+      return row;
+    });
     return c.json({ profile: toProfile(user!) });
   });
 
