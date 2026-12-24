@@ -41,7 +41,7 @@
     "drizzle-kit": "^0.31.11",
     "mcp-sdk-v1": "npm:@modelcontextprotocol/sdk@^1.32.3",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2",
+    "typescript": "^5.9.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
