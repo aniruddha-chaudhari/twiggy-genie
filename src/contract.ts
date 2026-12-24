@@ -142,7 +142,7 @@ export const PlaceOutput = z.object({
 });
 
 export const TrackInput = z.object({ order_id: z.string().optional().describe('Defaults to the latest order.') });
-export const CancelInput = z.object({ order_id: z.string() });
+export const CancelInput = z.object({ order_id: z.string().optional().describe('Defaults to the latest order.') });
 export const OrderOutput = z.object({ order: Order });
 
 // ---------- profile ----------

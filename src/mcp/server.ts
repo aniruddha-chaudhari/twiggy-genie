@@ -76,7 +76,7 @@ export function createMcpServer(commerce: CommerceService, userId: string) {
 
   server.registerTool('cancel_order', {
     title: 'Cancel an order',
-    description: 'Cancel an order when the user asks. Only possible while it is PLACED or ACCEPTED.',
+    description: 'Without order_id this cancels the latest order. Cancel an order when the user asks. Only possible while it is PLACED or ACCEPTED.',
     inputSchema: CancelInput, outputSchema: OrderOutput, annotations: DESTRUCTIVE,
   }, (input) => reply(OrderOutput, () => commerce.cancelOrder(userId, input)));
 

@@ -324,3 +324,10 @@ describe('orders', () => {
     await expect(shop.trackOrder(a, { order_id: 'not-a-uuid' })).rejects.toEqual(code('NOT_FOUND'));
   });
 });
+
+test('cancel without an id cancels the latest order', async () => {
+  const u = await newUser();
+  await add(u, 'T-1');
+  const { order } = await place(u, await preview(u));
+  expect((await shop.cancelOrder(u, {})).order).toMatchObject({ id: order!.id, status: 'CANCELLED' });
+});
