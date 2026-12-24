@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env scripts/dev.ts",
     "dev:web": "vite",
+    "dev:mock": "vite --mode mock",
     "build": "vite build",
     "db:generate": "drizzle-kit generate",
     "db:setup": "tsx --env-file-if-exists=.env scripts/db-setup.ts",
@@ -33,6 +34,8 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/baloo-2": "^5.3.1",
+    "@fontsource/mukta": "^5.3.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
