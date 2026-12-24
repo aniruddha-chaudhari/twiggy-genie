@@ -212,7 +212,7 @@ The marker changed too: it now also accepts "not found" and the Hinglish "nahi" 
 
 **The one failure** is #34, "a dessert under 150" in Hyderabad. No open restaurant there has a safe veg dish at that price. Genie said so and ordered nothing. It fails because the marker also wants a safe alternative by name in the first reply.
 
-**After run 3** we also tested the whole app by hand and fixed four Genie problems, listed in [docs/walkthrough/T8.md](docs/walkthrough/T8.md). We then ran 8 of the 40 intents again, and all 8 passed. The full set was not run again on that version.
+**After run 3** we also tested the whole app by hand and fixed five Genie problems, listed in [docs/walkthrough/T8.md](docs/walkthrough/T8.md). We then ran 8 of the 40 intents again, and all 8 passed. The full set was not run again on that version.
 
 Every conversation is saved in [evals/results/](evals/results/).
 
