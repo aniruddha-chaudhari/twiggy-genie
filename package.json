@@ -14,7 +14,9 @@
     "db:generate": "drizzle-kit generate",
     "db:setup": "tsx --env-file-if-exists=.env scripts/db-setup.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "tsx evals/run.ts",
+    "eval:mcp": "tsx evals/mcp-traps.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.149",
