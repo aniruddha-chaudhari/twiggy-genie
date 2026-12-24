@@ -73,7 +73,7 @@ export function AuthPage({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           <ErrorNote code={form.error} text={formErrorText} />
           <button type="submit" className="button dark wide" disabled={busy}>{signingUp ? 'Create account' : 'Log in'}</button>
         </form>
-        <button type="button" className="link-button" onClick={() => setMode(signingUp ? 'login' : 'signup')}>
+        <button type="button" className="link-button" onClick={() => { setMode(signingUp ? 'login' : 'signup'); form.clearError(); }}>
           {signingUp ? 'I already have an account' : 'Create an account instead'}
         </button>
         </section>

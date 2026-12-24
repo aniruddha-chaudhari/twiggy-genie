@@ -42,7 +42,7 @@ export function createMcpServer(commerce: CommerceService, userId: string) {
 
   server.registerTool('add_to_cart', {
     title: 'Add to cart or change a quantity',
-    description: 'Add a dish, or use mode "set" to change its quantity (0 removes it). Pass any diet, allergy or total '
+    description: 'Add a dish. If it is already in the cart, use mode "set" with the new total quantity (0 removes it). Pass any diet, allergy or total '
       + 'price limit the user states: they make the rules stricter, never looser. A cart holds one restaurant, so on '
       + 'DIFFERENT_RESTAURANT ask the user before sending replace_cart. Any edit cancels an earlier preview.',
     inputSchema: AddToCartInput, outputSchema: CartOutput, annotations: DESTRUCTIVE, // it can empty the cart

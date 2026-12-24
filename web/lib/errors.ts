@@ -17,7 +17,7 @@ export const ERROR_TEXT: Record<WebErrorCode, string> = {
   CONFIRMATION_EXPIRED: 'This preview is more than 10 minutes old. Nothing was ordered. Ask for a new one.',
   CONFIRMATION_USED: 'This preview was already used. Check your order before ordering again.',
   CART_CHANGED: 'Your cart or profile changed after this preview. Nothing was ordered. Ask for a new one.',
-  NOT_CANCELLABLE: 'The kitchen has started cooking, so this order can no longer be cancelled.',
+  NOT_CANCELLABLE: 'This order can no longer be cancelled. Only an order the kitchen has not started can be.',
   NOT_FOUND: 'We could not find that.',
   UNAUTHORIZED: 'Your session has ended. Log out and log in again.',
   FORBIDDEN: 'You are not allowed to do that.',

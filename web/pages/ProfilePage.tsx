@@ -8,6 +8,7 @@ import { useAction } from '../lib/useAction.js';
 export function ProfilePage({ profile, onSaved }: { profile: Profile; onSaved: (profile: Profile) => void }) {
   const { busy, error, run } = useAction();
   const [saved, setSaved] = useState(false);
+  const hasAddress = !profile.address.startsWith('Address not set'); // the server's placeholder for a new account
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,7 +35,7 @@ export function ProfilePage({ profile, onSaved }: { profile: Profile; onSaved: (
       <p>Genie checks these on every dish. In chat you can make them stricter, never looser.</p>
       <form className="profile-form" onSubmit={submit} onChange={() => setSaved(false)}>
         <label>Name<input name="name" defaultValue={profile.name} required maxLength={80} autoComplete="name" /></label>
-        <label>Delivery address<input name="address" defaultValue={profile.address} required minLength={5} maxLength={300} autoComplete="street-address" /></label>
+        <label>Delivery address<input name="address" defaultValue={hasAddress ? profile.address : ''} placeholder="Flat, building, street" required minLength={5} maxLength={300} autoComplete="street-address" /></label>
         <label>
           City
           <select name="city" defaultValue={profile.city}>
