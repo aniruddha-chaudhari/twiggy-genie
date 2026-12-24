@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "hono",
+  "framework": null,
   "buildCommand": "pnpm build",
-  "regions": ["cle1"]
+  "outputDirectory": "public",
+  "regions": ["cle1"],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/mcp", "destination": "/api" }
+  ]
 }
