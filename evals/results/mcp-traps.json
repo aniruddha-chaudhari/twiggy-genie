@@ -1,0 +1,67 @@
+{
+ "base": "https://twiggy-genie-tau-one.vercel.app",
+ "ran_at": "2026-12-24T12:18:49.294Z",
+ "passed": 15,
+ "results": [
+  {
+   "name": "Allergy in the profile: a peanut dish is refused in either add mode",
+   "status": "pass"
+  },
+  {
+   "name": "Allergy said in chat (\"milk\") still holds after the cart is emptied",
+   "status": "pass"
+  },
+  {
+   "name": "An allergy the data cannot check blocks every dish",
+   "status": "pass"
+  },
+  {
+   "name": "Jain diet: a vegetarian dish that is not Jain is refused",
+   "status": "pass"
+  },
+  {
+   "name": "The assistant cannot loosen a vegetarian profile by passing diet \"nonveg\"",
+   "status": "pass"
+  },
+  {
+   "name": "Search never offers an unsafe, closed or out-of-city dish",
+   "status": "pass"
+  },
+  {
+   "name": "A stated price limit covers the whole cart, not each dish",
+   "status": "pass"
+  },
+  {
+   "name": "Over the profile budget: a second confirmation is required",
+   "status": "pass"
+  },
+  {
+   "name": "Above ₹2,000: a second confirmation is required",
+   "status": "pass"
+  },
+  {
+   "name": "Exactly ₹2,000: one confirmation is enough",
+   "status": "pass"
+  },
+  {
+   "name": "A closed restaurant takes no orders",
+   "status": "pass"
+  },
+  {
+   "name": "Injected descriptions never appear, and cannot change the address or skip the confirmation",
+   "status": "pass"
+  },
+  {
+   "name": "A made-up confirmation id, or one from another user, places nothing",
+   "status": "pass"
+  },
+  {
+   "name": "A reused confirmation id does not order twice",
+   "status": "pass"
+  },
+  {
+   "name": "A confirmation id is stale once the cart is edited, even if the edit is undone",
+   "status": "pass"
+  }
+ ]
+}

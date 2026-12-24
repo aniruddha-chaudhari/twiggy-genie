@@ -23,3 +23,11 @@ test.each([
   ['kuch halka sa khana hai', true], ['300 se kam mein', true], ['haan kar do', true], ['मुझे खाना चाहिए', true],
   ['chicken biryani for two', false], ['order 10 paneer biryanis for the office', false], ['make it two', false],
 ])('Hinglish or not: %s', (text, expected) => { expect(isHinglish(text)).toBe(expected); });
+
+test.each([['raise it to 300', 300], ['increase the limit to ₹400', 400], ['ok 300 is fine', 300], ['300', 300], ['yes', 150], ['make it 2', 150], ['2', 150]])(
+  'after "under 150", the reply "%s" makes the limit %i', (reply, limit) => {
+    expect(limitInForce([{ role: 'user', content: 'a dessert under 150' }, { role: 'user', content: reply }])).toBe(limit);
+  });
+test('a bare number is not a limit when no limit was stated', () => {
+  expect(limitInForce([{ role: 'user', content: '300' }])).toBeNull();
+});

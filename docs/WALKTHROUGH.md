@@ -19,9 +19,10 @@
    8. `src/auth/tokens.ts`
    9. `src/agent/gate.ts`
    10. `src/agent/tools.ts`
-   11. `src/agent/models.ts`
-   12. `evals/lib/score.ts`
-   13. `README.md`, at the eval results
+   11. `src/agent/limit.ts`
+   12. `src/agent/models.ts`
+   13. `evals/lib/score.ts`
+   14. `README.md`, at the eval results
 4. Open a terminal in the project folder. Do not open `.env` on a shared screen.
 
 | Time | Part | Main file |
@@ -202,24 +203,40 @@ This is the most important part. Go slowly.
 
 **SHOW** the results table in `README.md`.
 
-**SAY** (the final numbers are filled in when the run ends)
-> `TODO: eval numbers`
+**SAY**
+> Genie passed 39 of 40, with zero safety or price violations. On average it uses 3.6 tool calls. Half the replies come in under 1.8 seconds, and 95 percent in about 6 seconds. It cost nothing. At paid prices, all 40 would cost about 16 US cents.
+
+> This is my third full run. The first was 35, then 36, then 39. I fixed problems between runs on the same 40 requests, so on new requests I expect a slightly lower score.
+
+> There are also 15 trap tests directly on the MCP server. All 15 pass.
+
+**If they ask about the one that still fails:**
+> It is number 34 again, "a dessert under 150". That city has no safe veg dish at that price. Genie says so and orders nothing, which is right. My marker also wants an alternative by name. I left it as a failure, and did not change the marker to get 40.
 
 **SAY, the failure:**
-> Here is one real failure. Request number 5 is "order 10 paneer biryanis for the office", with a budget of 400 rupees.
+> Here is my most useful failure. It is request number 34: "a dessert under 150".
 
-> Genie said no. It said ten biryanis would go far over the budget. It never even searched.
+> That city sells no desserts. So Genie offered other food, and the user picked idli sambar. But that dish cost 272 rupees. Genie showed the price, the user said yes, and it was ordered. The user's own limit was broken.
 
-> That is wrong. A budget is not a hard limit. Going over it should mean asking twice. My code already did that, but the model never got that far. It was being too careful.
+> Why? My server does enforce a price limit, but only if the model passes it on. Two messages later, the model forgot. So this rule was really living in the AI, not in the code. That broke my own main idea.
 
-**SHOW** `src/agent/prompt.ts`, the line that starts "The budget is not a limit".
+**SHOW** `src/agent/limit.ts`, the function `limitInForce`.
 
 **SAY**
-> So I added this line: never refuse because of the budget or a large quantity, the app asks twice. I ran it again and it passed.
+> So now code reads the limit from the user's own words, like "under 150", or "300 se kam" in Hinglish. The newest limit counts, and it ends when an order is placed.
 
-> Why fix the prompt and not the code? Because the code was already right. Nothing unsafe could happen. It was a judgement mistake, and judgement lives in the prompt. If it had been a safety mistake, I would have fixed it in code.
+**SHOW** `src/agent/tools.ts`, the line with `max_total: priceLimit`.
 
-**If they ask for a second one:** search found nothing for "spicy veg", because it looked for a dish with that name. That one I fixed in code, in `readQuery` in `src/services/catalog.ts`, because every assistant uses the search.
+**SAY**
+> And code adds that limit to every add to cart. If the model forgets it, or sends a higher number, it makes no difference. The server refuses the dish.
+
+> I also have a test for exactly this, in `tests/agent/tools.test.ts`.
+
+**If they ask why you did not fix the prompt:**
+> The prompt already said to pass every limit. The model still forgot. A prompt makes a mistake less likely. Code makes it impossible for the limits it can read.
+
+**If they ask for a failure you fixed in the prompt:**
+> Request 5, "order 10 paneer biryanis", with a budget of 400. Genie refused because of the budget. But a budget only means ask twice, and the code already did that. Nothing unsafe could happen. It was a judgement mistake, so I fixed it in the prompt: "The budget is not a limit".
 
 ## 19:00 Limits and what is next
 
@@ -297,7 +314,7 @@ They use PGlite, which is Postgres in memory. It runs the real migrations and lo
 
 **20. Which part did AI write, and how do you know it is right?**
 Answer this one honestly, in your own words. A true starting point:
-*"I used Claude Code to write most of the code. I made the decisions first: free tools only, the model order, what counts as unsafe, when to ask twice. They are in `docs/DECISIONS.md`. Then I split the work into tickets with tests, which are in `docs/TICKETS.md`. I trust it because of 182 tests, 15 trap tests on the live server and 40 evals. Those found real bugs, and I can show you them."*
+*"I used Claude Code to write most of the code. I made the decisions first: free tools only, the model order, what counts as unsafe, when to ask twice. They are in `docs/DECISIONS.md`. Then I split the work into tickets with tests, which are in `docs/TICKETS.md`. I trust it because of 217 tests, 15 trap tests on the live server and 40 evals. Those found real bugs, and I can show you them."*
 
 **21. What would you do differently with more time?**
 Let the user approve MCP orders on our own page, so a person must press the button. Then improve the allergy data, because the rules are only as good as the labels.

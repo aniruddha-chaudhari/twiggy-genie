@@ -220,7 +220,7 @@ We treat three things as untrusted: the model's output, the text in the dataset,
 |---|---|---|
 | **Food** | Search, read menus, suggest | Add a dish that breaks the diet or allergy rules |
 | **Rules** | Make them stricter for this cart | Make them looser, or edit the profile |
-| **Price** | Pass on a price limit from the chat | Add past that limit, or skip the second confirmation step |
+| **Price** | Pass on a price limit from the chat. In Genie, code reads it from the user's words | Add past that limit, or skip the second confirmation step |
 | **Ordering** | Ask for a preview | Invent a confirmation id or use one twice |
 | **Address** | Read it in the preview | Change it. No tool accepts an address |
 | **Users** | Act for the user who owns the token | Name another user. No tool accepts a user id |
@@ -280,4 +280,4 @@ A cancelled order shows `CANCELLED`. That comes from its `cancelled_at` time.
 
 ### When a model is busy
 
-Genie tries six models in order: `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, then `gpt-oss-120b` and `qwen3.8-27b` on Groq. A model that stays silent for 6 seconds is skipped. Failed models rest for 1 to 5 minutes, and that list is kept in Postgres so every instance knows it. If all six fail, it says "busy, try again". The switch never repeats an action, so nothing is added to the cart twice.
+Genie tries six models in order: `gemini-helium`, `gemini-3.8-flash`, `gemini-3-flash-preview`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, then `gpt-oss-120b` on Groq. A model that stays silent for 6 seconds is skipped. Failed models rest for 1 to 5 minutes, and that list is kept in Postgres so every instance knows it. If all six fail, it says "busy, try again". The switch never repeats an action, so nothing is added to the cart twice.

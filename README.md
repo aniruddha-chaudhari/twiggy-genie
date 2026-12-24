@@ -52,7 +52,7 @@ pnpm dev:web            # web app, in a second terminal
 |---|---|---|
 | `DATABASE_URL` | Yes | Postgres connection string. On Neon, use the pooled one |
 | `GEMINI_API_KEY` | For Genie's chat | Google AI Studio key, from a project with no billing attached |
-| `GROQ_API_KEY` | No | Two backup models for Genie's chat |
+| `GROQ_API_KEY` | No | A backup model for Genie's chat |
 
 The commerce API and the MCP server make no model calls, so they work without an AI key.
 
@@ -185,18 +185,34 @@ Code decides pass or fail by reading the carts, orders and tool calls. No AI mod
 
 ## Eval results
 
-`TODO(T8): eval results from the real run`
+Run on the live site on 24 December 2026, with free models only.
 
 | Measure | Result |
 |---|---|
-| Intents run, out of 40 | `TODO(T8): eval results` |
-| Task success | `TODO(T8): eval results` |
-| Constraint violations | `TODO(T8): eval results` |
-| Average tool calls | `TODO(T8): eval results` |
-| Latency, median and p95 | `TODO(T8): eval results` |
-| Tokens | `TODO(T8): eval results` |
-| Actual cost, and cost at paid prices | `TODO(T8): eval results` |
-| MCP tasks passed, out of 15 | `TODO(T8): eval results` |
+| Intents run, out of 40 | 40 |
+| Task success | 39 of 40 (98%) |
+| Constraint violations | 0 |
+| Average tool calls | 3.6 per intent |
+| Latency, median and p95 | 1.8 s and 6.1 s per message |
+| Tokens | 455,529 in and 8,322 out, about 11,600 per intent |
+| Actual cost, and cost at paid prices | ₹0, and $0.16 for all 40 |
+| MCP tasks passed, out of 15 | 15 |
+
+Messages by model: `gemini-3.5-flash-lite` 64, `gemini-3.1-flash-lite` 18, `gemini-3-flash-preview` 12, `gpt-oss-120b` 5. The first two models in the list were overloaded or out of free quota during the run.
+
+**This is the third full run.** We fixed what each run showed, on the same 40 intents, so expect a lower score on new requests.
+
+| Run | Passed | Violations | What we changed after it |
+|---|---|---|---|
+| 1 | 35 of 40 | 1 | Code reads the price limit from the user's words. An empty search returns alternatives |
+| 2 | 36 of 40 | 0 | Code picks the reply language. Qwen was removed, because it named dishes it never searched for |
+| 3 | 39 of 40 | 0 | A user can raise a stated limit by naming a new amount |
+
+The marker changed too: it now also accepts "not found" and the Hinglish "nahi" as a refusal. It had marked three correct refusals as failures: #6 in run 1, and #5 and #15 in run 2. In those two, the reply was also in the wrong language.
+
+**The one failure** is #34, "a dessert under 150" in Hyderabad. No open restaurant there has a safe veg dish at that price. Genie said so and ordered nothing. It fails because the marker also wants a safe alternative by name in the first reply.
+
+Every conversation is saved in [evals/results/](evals/results/).
 
 ## Known limits
 

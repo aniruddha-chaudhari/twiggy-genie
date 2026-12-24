@@ -77,9 +77,9 @@ Each entry says what we chose, why, and what we rejected. The cost is listed whe
 - **Exception:** the Confirm button calls the service directly. No model is needed there.
 
 ### 15. Six models, tried in order
-- **Order:** `gemini-helium`, `gemini-3.8-flash`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, then `gpt-oss-120b` and `qwen3.8-27b` on Groq.
+- **Order:** `gemini-helium`, `gemini-3.8-flash`, `gemini-3-flash-preview`, `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, then `gpt-oss-120b` on Groq.
 - **Why:** free quotas are small and counted per model. When one model is rate limited, the next one takes over. Groq is a different company, so it helps if Google has an outage.
-- **Rejected:** one model, which would stop the chat when its quota ends. Also a paid plan, because the budget is zero.
+- **Rejected:** one model, which would stop the chat when its quota ends. Also a paid plan, because the budget is zero. Also Qwen on Groq: in an eval it named dishes without searching for them.
 - **Cost:** answers can differ between models. Safety does not, because the rules are in code.
 
 ### 16. Code marks the evals, not another model
@@ -96,8 +96,18 @@ Each entry says what we chose, why, and what we rejected. The cost is listed whe
 ### 18. The latest price limit counts
 - **Why:** a user who said "under 300" and then "under 600" was held to 300. It is their money, so the newest amount wins.
 - **Rejected:** letting limits only go down. That rule is right for allergies, where a mistake is dangerous. Those still only get stricter.
-- **Cost:** a model could send a higher limit by itself. The user would still see the total before saying yes.
+- **Cost:** an outside assistant could send a higher limit by itself, or forget it. The user still sees the total before saying yes. In Genie this cannot happen, see 20.
 
 ### 19. One `api/index.ts` function plus static files
 - **Why:** Vercel's Hono preset did not publish the web files that our build creates, so the home page returned 404.
 - **Rejected:** serving the files from Hono. The CDN is faster and costs no function time.
+
+### 20. Genie's code reads the price limit from the user's words
+- **Why:** in eval #34 the model forgot "under 150" and ordered a ₹272 dish. Now `src/agent/limit.ts` finds the limit, and code sends it with every add.
+- **Rejected:** a stronger prompt. It already said to pass every limit.
+- **Cost:** it knows common English and Hinglish phrases only. For any other wording we still depend on the model.
+- **Same idea, two more places:** code picks the reply language (`isHinglish`), and drops the profile budget if a model sends it as a strict limit. The budget only means "ask twice".
+
+### 21. An empty search returns alternatives
+- **Why:** models said "not available" and stopped. The server now returns up to 3 safe dishes that meet the other filters, closest first.
+- **Rejected:** asking the model to search again. Some models did not, and it costs one more call.
