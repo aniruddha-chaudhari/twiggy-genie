@@ -25,4 +25,12 @@ export async function resolveToken(db: Db, raw: string | undefined): Promise<Aut
   return row ?? null;
 }
 
+/** Matches on the owner and kind too, so nobody can revoke another user's token. False if nothing matched. */
+export async function revokeToken(db: Db, input: { id: string; userId: string; kind: TokenKind }) {
+  const rows = await db.update(tokens).set({ revokedAt: new Date() })
+    .where(and(eq(tokens.id, input.id), eq(tokens.userId, input.userId), eq(tokens.kind, input.kind), isNull(tokens.revokedAt)))
+    .returning({ id: tokens.id });
+  return rows.length > 0;
+}
+
 export const bearer = (header: string | undefined) => header?.match(/^Bearer\s+(\S+)$/i)?.[1];
