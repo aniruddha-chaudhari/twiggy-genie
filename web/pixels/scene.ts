@@ -11,7 +11,8 @@ const DITHER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
 /** Fills rows top to bottom, blending through the colours with dither dots instead of a smooth gradient. */
 function ditheredBands(c: Canvas, top: number, bottom: number, colours: string[]) {
-  for (let y = top; y < bottom; y++) {
+  // The canvas is 1 pixel high while the page is being swapped, so the top can be above it.
+  for (let y = Math.max(0, top); y < bottom; y++) {
     const position = ((y - top) / (bottom - top)) * (colours.length - 1);
     const index = Math.floor(position);
     for (let x = 0; x < c.canvas.width; x++) {

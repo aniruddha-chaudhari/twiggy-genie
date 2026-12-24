@@ -39,7 +39,7 @@ const hasAll = (text: string, wanted: string[]) => {
 
 /** Words that describe no particular dish. "Chinese food for dinner" means "chinese". */
 const FILLER = new Set(['food', 'dish', 'dishe', 'meal', 'item', 'something', 'anything', 'some', 'a', 'an', 'the', 'and', 'or',
-  'for', 'with', 'good', 'best', 'nice', 'tasty', 'cheap', 'breakfast', 'lunch', 'dinner']);
+  'for', 'with', 'good', 'best', 'nice', 'tasty', 'cheap', 'light', 'snack', 'breakfast', 'lunch', 'dinner']);
 
 /**
  * People and AI models put descriptions in the search text: "spicy veg", "mild jain curry".

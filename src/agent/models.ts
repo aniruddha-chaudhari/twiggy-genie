@@ -10,12 +10,15 @@ type StreamPart = StreamResult['stream'] extends ReadableStream<infer P> ? P : n
 
 export type Candidate = { model: Model; providerOptions?: CallOptions['providerOptions'] };
 
-/** Google's "high demand" periods last for minutes, not seconds. */
-const COOLDOWN_MS = 5 * 60_000;
+/**
+ * How long a failed model rests. A quick refusal (HTTP 429 or 503) costs the user nothing and often passes
+ * within a minute. A slow failure made the user wait, and those busy periods last for minutes.
+ */
+const restMs = (failedAfterMs: number) => (failedAfterMs < 2_000 ? 60_000 : 5 * 60_000);
 /** A healthy model starts within 2 to 4 seconds. A busy free one may stay silent for 30, so do not wait for it. */
 const FIRST_OUTPUT_MS = 6_000;
 
-/** Best model first. The Groq backup is used only if its key is set. */
+/** Best model first. Free limits are counted per model, so each one adds its own quota. Groq is used only if its key is set. */
 export function defaultModels(): Candidate[] {
   const { GEMINI_API_KEY, GROQ_API_KEY } = process.env;
   const candidates: Candidate[] = [];
@@ -25,9 +28,13 @@ export function defaultModels(): Candidate[] {
       { model: google('gemini-helium'), providerOptions: { google: { thinkingConfig: { thinkingLevel: 'low' } } } },
       { model: google('gemini-3.8-flash') },
       { model: google('gemini-3.5-flash-lite') },
+      { model: google('gemini-3.1-flash-lite') },
     );
   }
-  if (GROQ_API_KEY) candidates.push({ model: createGroq({ apiKey: GROQ_API_KEY })('openai/gpt-oss-120b') });
+  if (GROQ_API_KEY) {
+    const groq = createGroq({ apiKey: GROQ_API_KEY });
+    candidates.push({ model: groq('openai/gpt-oss-120b') }, { model: groq('qwen/qwen3.8-27b') });
+  }
   return candidates;
 }
 
@@ -45,10 +52,14 @@ export function fallbackModel(candidates: Candidate[], cooldowns: Cooldowns) {
   let answeredBy: string | null = null;
 
   async function doStream(options: CallOptions): Promise<StreamResult> {
-    // A model that failed in the last 5 minutes goes to the back of the queue. It is still tried before giving up.
-    const resting = (candidate: Candidate) => (cooldowns.get(candidate.model.modelId) ?? 0) > Date.now();
-    const queue = [...candidates.filter((c) => !resting(c)), ...candidates.filter(resting)];
+    // Resting models go to the back, the one due back soonest first. They are still tried before giving up.
+    const restsUntil = ({ model }: Candidate) => {
+      const until = cooldowns.get(model.modelId) ?? 0;
+      return until > Date.now() ? until : 0;
+    };
+    const queue = [...candidates].sort((a, b) => restsUntil(a) - restsUntil(b)); // ties keep the best-first order
     for (const { model, providerOptions } of queue) {
+      const startedAt = Date.now();
       try {
         const prompt = answeredBy === model.modelId ? options.prompt : withoutProviderData(options.prompt);
         const result = await startStream(model, { ...options, prompt, providerOptions });
@@ -56,7 +67,7 @@ export function fallbackModel(candidates: Candidate[], cooldowns: Cooldowns) {
         return result;
       } catch (error) {
         if (options.abortSignal?.aborted) throw error;
-        cooldowns.set(model.modelId, Date.now() + COOLDOWN_MS);
+        cooldowns.set(model.modelId, Date.now() + restMs(Date.now() - startedAt));
         console.warn(`Genie: ${model.modelId} failed (${reason(error)}), trying the next model`);
       }
     }

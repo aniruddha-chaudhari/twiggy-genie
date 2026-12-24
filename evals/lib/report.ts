@@ -6,7 +6,9 @@ const PRICES: Record<string, { input: number; output: number }> = {
   'gemini-helium': { input: 1.5, output: 7.5 },
   'gemini-3.8-flash': { input: 0.75, output: 3.75 }, // until 31 Dec 2026
   'gemini-3.5-flash-lite': { input: 0.3, output: 2.5 },
+  'gemini-3.1-flash-lite': { input: 0.25, output: 1.5 },
   'gpt-oss-120b': { input: 0.33, output: 0.71 }, // console.groq.com/docs/model/openai/gpt-oss-120b
+  'qwen3.8-27b': { input: 0.8, output: 4 },
 };
 const priceOf = (model: string) => PRICES[model.replace(/^.*\//, '')]; // "openai/gpt-oss-120b" -> "gpt-oss-120b"
 
