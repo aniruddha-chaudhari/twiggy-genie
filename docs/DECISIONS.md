@@ -111,3 +111,8 @@ Each entry says what we chose, why, and what we rejected. The cost is listed whe
 ### 21. An empty search returns alternatives
 - **Why:** models said "not available" and stopped. The server now returns up to 3 safe dishes that meet the other filters, closest first.
 - **Rejected:** asking the model to search again. Some models did not, and it costs one more call.
+
+### 22. Genie can replace a cart only after the user agrees
+- **Why:** in live testing a model emptied the cart when the user only asked for one more dish. Now `mayReplaceCart` in `src/agent/gate.ts` checks the chat, and code drops `replace_cart` if nobody agreed.
+- **Rejected:** only the prompt. It already said to ask first.
+- **Cost:** for wording it does not know, Genie asks one extra question. Outside assistants still decide this themselves, but the user sees the cart in the preview.

@@ -30,10 +30,12 @@ const NOT_FOR_MODEL = new Set([
  * model cannot call it. When it is set, the model gets a `place_order` with no input, and this id is sent.
  *
  * `priceLimit` is read from the user's words by code (limit.ts) and sent with every add, whatever the model says.
+ * `mayReplaceCart` stops the model from emptying the cart unless the user agreed.
  */
 export async function genieTools(
   mcp: McpConnection,
-  { approvedConfirmationId, priceLimit, budget }: { approvedConfirmationId: string | null; priceLimit: number | null; budget: number | null },
+  { approvedConfirmationId, priceLimit, budget, mayReplaceCart }:
+    { approvedConfirmationId: string | null; priceLimit: number | null; budget: number | null; mayReplaceCart: boolean },
   onRun: (run: ToolRun) => void,
 ) {
   const { tools: definitions } = await mcp.listTools();
@@ -56,7 +58,11 @@ export async function genieTools(
           return { error: { code: 'RATE_LIMITED', message: 'Too many tool calls. Answer with what you have.' } };
         }
         const args = isPlaceOrder ? { confirmation_id: approvedConfirmationId }
-          : name === 'add_to_cart' ? { ...input, max_total: priceLimit ?? ownLimit(input.max_total) }
+          : name === 'add_to_cart' ? {
+            ...input,
+            max_total: priceLimit ?? ownLimit(input.max_total),
+            replace_cart: input.replace_cart === true && mayReplaceCart,
+          }
           : input;
         const result = await mcp.callTool({ name, arguments: args });
         const run = readResult(name, result);

@@ -9,7 +9,7 @@ import type { City } from '../contract.js';
 import { conversations, users } from '../db/schema.js';
 import { AppError } from '../lib/errors.js';
 import { loadCooldowns, saveCooldowns } from './cooldowns.js';
-import { isClearYes } from './gate.js';
+import { isClearYes, mayReplaceCart } from './gate.js';
 import { limitInForce } from './limit.js';
 import { defaultModels, type Candidate } from './models.js';
 import { isHinglish, placeText, systemPrompt } from './prompt.js';
@@ -80,7 +80,8 @@ export function chatRoutes({ db, commerce }: Deps, { models, connect = connectMc
         try {
           const turn = await runTurn({
             mcp, models: models ?? defaultModels(), cooldowns, system, messages: recentTurns(history),
-            approvedConfirmationId, priceLimit: limitInForce(history), budget: profile!.budget, writer,
+            approvedConfirmationId, priceLimit: limitInForce(history), budget: profile!.budget,
+            mayReplaceCart: mayReplaceCart(history), writer,
           });
           await Promise.all([
             save(id, [...history, ...turn.newMessages], turn.pendingConfirmationId),

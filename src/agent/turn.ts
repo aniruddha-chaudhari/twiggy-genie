@@ -17,6 +17,8 @@ export type Turn = {
   /** The price limit the user has stated, or null. See `limitInForce`. */
   priceLimit: number | null;
   budget: number | null;
+  /** False unless the user asked for a new cart or was just asked. See `mayReplaceCart` in gate.ts. */
+  mayReplaceCart: boolean;
   writer: UIMessageStreamWriter;
 };
 
