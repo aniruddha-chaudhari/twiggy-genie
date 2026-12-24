@@ -25,7 +25,7 @@ export function authRoutes({ db }: Deps) {
     const user = await createUser(db, { ...input, kind: 'registered', passwordHash: await hashPassword(password) });
     if (!user) throw new AppError('CONFLICT', 'That email already has an account. Try logging in.');
     await startSession(c, db, user.id, SESSION_DAYS);
-    return c.json({ user: toProfile(user) }, 201);
+    return c.json({ profile: toProfile(user) }, 201);
   });
 
   app.post('/auth/login', async (c) => {
@@ -37,7 +37,7 @@ export function authRoutes({ db }: Deps) {
     // One message for both cases, so it does not reveal whether the email exists.
     if (!user || !correct) throw new AppError('UNAUTHORIZED', 'Wrong email or password.');
     await startSession(c, db, user.id, SESSION_DAYS);
-    return c.json({ user: toProfile(user) });
+    return c.json({ profile: toProfile(user) });
   });
 
   app.post('/auth/logout', async (c) => {
@@ -54,7 +54,7 @@ export function authRoutes({ db }: Deps) {
       city: 'Bengaluru', address: 'Flat 101, Demo Residency, Bengaluru',
     });
     await startSession(c, db, user!.id, DEMO_DAYS);
-    return c.json({ user: toProfile(user!) }, 201);
+    return c.json({ profile: toProfile(user!) }, 201);
   });
 
   // The contest's required contract: a profile goes in, a bearer token for a brand new user comes out.

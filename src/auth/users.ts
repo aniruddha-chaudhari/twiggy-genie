@@ -2,7 +2,7 @@ import type { City, Diet, Profile } from '../contract.js';
 import type { Db } from '../db/client.js';
 import { users } from '../db/schema.js';
 import { cityCentre } from '../services/geo.js';
-import { normalizeAllergens } from '../services/rules.js';
+import { normaliseAllergens } from '../services/allergens.js';
 
 export type NewUser = {
   kind: Profile['kind'];
@@ -18,7 +18,7 @@ export type NewUser = {
 
 /** Every account is created here. Returns undefined if the email is already taken. */
 export async function createUser(db: Db, { allergens, ...input }: NewUser) {
-  const known = normalizeAllergens(allergens);
+  const known = normaliseAllergens(allergens);
   const [user] = await db.insert(users).values({
     ...input,
     allergens: known.allergens,

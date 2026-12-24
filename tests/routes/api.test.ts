@@ -24,29 +24,35 @@ async function signup() {
   const body = newUser();
   const res = await call(app, 'POST', '/api/auth/signup', body);
   expect(res.status).toBe(201);
-  return { ...body, cookie: res.cookie, id: res.json.user.id as string };
+  return { ...body, cookie: res.cookie, id: res.json.profile.id as string };
 }
 const mcpToken = async (cookie: string) => (await call(app, 'POST', '/api/tokens', { label: 'Cursor' }, { cookie })).json;
 const evalToken = (body: unknown) => call(app, 'POST', '/api/eval/token', body);
-const me = async (bearer: string) => (await call(app, 'GET', '/api/me', undefined, { bearer })).json.user;
+const me = async (bearer: string) => (await call(app, 'GET', '/api/me', undefined, { bearer })).json.profile;
 
 describe('accounts', () => {
   test('signup stores a scrypt hash, sets a safe cookie and never returns the hash', async () => {
     const body = { ...newUser(), allergens: ['Milk', 'kiwi'], budget: 500 };
     const res = await call(app, 'POST', '/api/auth/signup', body);
-    expect(res.json.user).toMatchObject({ diet: 'veg', allergens: ['dairy'], unverified_allergens: ['kiwi'], budget: 500, city: 'Pune' });
-    expect(res.json.user.lat).toBeCloseTo(18.5, 0);
+    expect(res.json.profile).toMatchObject({ diet: 'veg', allergens: ['dairy'], unverified_allergens: ['kiwi'], budget: 500, city: 'Pune' });
+    expect(res.json.profile.lat).toBeCloseTo(18.5, 0);
     expect(res.setCookie).toMatch(/^twiggy_session=twg_.*HttpOnly.*SameSite=Lax/);
-    const [row] = await db.select().from(users).where(eq(users.id, res.json.user.id));
+    const [row] = await db.select().from(users).where(eq(users.id, res.json.profile.id));
     expect(row!.passwordHash).toMatch(/^[0-9a-f]{32}:[0-9a-f]{64}$/);
     expect(JSON.stringify(res.json)).not.toContain(row!.passwordHash);
     expect((await call(app, 'POST', '/api/auth/signup', { ...body, email: body.email.toUpperCase() })).json.error.code).toBe('CONFLICT');
   });
 
+  test('signup needs only name, email and password', async () => {
+    const { email, password, name } = newUser();
+    const res = await call(app, 'POST', '/api/auth/signup', { email, password, name });
+    expect(res.json.profile).toMatchObject({ diet: 'veg', city: 'Bengaluru', address: 'Address not set, Bengaluru', allergens: [] });
+  });
+
   test('login works, and its errors do not reveal whether the email exists', async () => {
     const user = await signup();
     const ok = await call(app, 'POST', '/api/auth/login', { email: ` ${user.email.toUpperCase()} `, password: user.password });
-    expect([ok.status, ok.json.user.id]).toEqual([200, user.id]);
+    expect([ok.status, ok.json.profile.id]).toEqual([200, user.id]);
     const wrong = await call(app, 'POST', '/api/auth/login', { email: user.email, password: 'nope' });
     const missing = await call(app, 'POST', '/api/auth/login', { email: 'nobody@example.com', password: 'nope' });
     expect(wrong.status).toBe(401);
@@ -62,19 +68,19 @@ describe('accounts', () => {
 
   test('demo makes a separate temporary user each time', async () => {
     const [a, b] = [await call(app, 'POST', '/api/auth/demo'), await call(app, 'POST', '/api/auth/demo')];
-    expect(a.json.user.kind).toBe('demo');
-    expect(a.json.user.id).not.toBe(b.json.user.id);
-    expect((await call(app, 'GET', '/api/me', undefined, { cookie: a.cookie })).json.user.id).toBe(a.json.user.id);
+    expect(a.json.profile.kind).toBe('demo');
+    expect(a.json.profile.id).not.toBe(b.json.profile.id);
+    expect((await call(app, 'GET', '/api/me', undefined, { cookie: a.cookie })).json.profile.id).toBe(a.json.profile.id);
   });
 
   test('profile edits: allergens are normalised, a new city needs an address, and other fields are ignored', async () => {
     const { cookie, email } = await signup();
     const patch = (body: unknown) => call(app, 'PATCH', '/api/me', body, { cookie });
-    expect((await patch({ allergens: ['prawns', 'mustard'], budget: 300 })).json.user)
+    expect((await patch({ allergens: ['prawns', 'mustard'], budget: 300 })).json.profile)
       .toMatchObject({ allergens: ['shellfish'], unverified_allergens: ['mustard'], budget: 300, city: 'Pune' });
-    expect((await patch({ budget: null })).json.user).toMatchObject({ budget: null, allergens: ['shellfish'] });
+    expect((await patch({ budget: null })).json.profile).toMatchObject({ budget: null, allergens: ['shellfish'] });
     expect((await patch({ city: 'Mumbai' })).status).toBe(400);
-    const moved = (await patch({ city: 'Mumbai', address: '2 Hill Road, Mumbai', kind: 'eval', email: 'x@y.com' })).json.user;
+    const moved = (await patch({ city: 'Mumbai', address: '2 Hill Road, Mumbai', kind: 'eval', email: 'x@y.com' })).json.profile;
     expect(moved).toMatchObject({ city: 'Mumbai', kind: 'registered', email });
     expect(moved.lat).toBeCloseTo(19.1, 0);
     expect((await patch({})).status).toBe(400);
@@ -164,7 +170,7 @@ describe('eval token', () => {
   test('stores odd allergens as unverified and copes with loose values', async () => {
     const profile = async (extra: object) => me((await evalToken({ diet: 'veg', city: 'Delhi', ...extra })).json.token);
     expect(await profile({ allergens: ['PEANUT', 'Tree Nuts', 'Sesame', 'fish'], budget: 500 }))
-      .toMatchObject({ allergens: ['peanut', 'tree_nut', 'fish'], unverified_allergens: ['sesame'], budget: 500 });
+      .toMatchObject({ allergens: ['fish', 'peanut', 'tree_nut'], unverified_allergens: ['sesame'], budget: 500 });
     expect(await profile({ allergens: 'dairy, egg', budget: '450.9' })).toMatchObject({ allergens: ['dairy', 'egg'], budget: 450 });
     expect(await profile({ allergens: null, budget: null })).toMatchObject({ allergens: [], budget: null });
     expect(await profile({ allergens: ['none'], budget: 0 })).toMatchObject({ unverified_allergens: [], budget: 0 });
@@ -210,7 +216,8 @@ describe('order events', () => {
     setTimeout(() => { live.status = 'DELIVERED'; }, 120);
     const text = await res.text();
     expect(statuses(text)).toEqual(['PLACED', 'ACCEPTED', 'DELIVERED']);
-    expect(JSON.parse(text.match(/^data: (.*)$/m)![1]!).order.id).toBe(live.id);
+    expect(text).toContain('event: order\n');
+    expect(JSON.parse(text.match(/^data: (.*)$/m)![1]!).id).toBe(live.id);
     expect((await quick(5000).request(url, { headers: { cookie, 'last-event-id': 'DELIVERED' } })).status).toBe(204);
   });
 

@@ -31,13 +31,17 @@ const profileFields = {
   address: z.string().trim().min(5).max(300),
 };
 
+/** Signup needs only a name, email and password. The rest starts as a visible placeholder until the profile is filled in. */
 export const SignupInput = z.object({
   ...profileFields,
   email: Email,
   password: z.string().min(8).max(128),
   allergens: Allergens.default([]),
   budget: Budget.default(null),
-});
+  diet: Diet.default('veg'),
+  city: City.default('Bengaluru'),
+  address: profileFields.address.optional(),
+}).transform((p) => ({ ...p, address: p.address ?? `Address not set, ${p.city}` }));
 export const LoginInput = z.object({ email: Email, password: z.string().max(128) });
 export const ProfilePatch = z.object(profileFields).partial()
   .refine((p) => Object.keys(p).length > 0, 'Send at least one field to change.')

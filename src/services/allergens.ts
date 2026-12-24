@@ -9,7 +9,7 @@ const SYNONYMS: Record<string, string[]> = {
 };
 
 /** Splits allergies into labels the dataset knows and ones it does not. */
-export function normalizeAllergens(input: string[]): { allergens: string[]; unverified: string[] } {
+export function normaliseAllergens(input: readonly string[]) {
   const allergens = new Set<string>();
   const unverified = new Set<string>();
   for (const raw of input) {
@@ -21,5 +21,5 @@ export function normalizeAllergens(input: string[]): { allergens: string[]; unve
     if (mapped) mapped.forEach((a) => allergens.add(a));
     else unverified.add(word);
   }
-  return { allergens: [...allergens], unverified: [...unverified] };
+  return { allergens: [...allergens].sort(), unverified: [...unverified].sort() };
 }

@@ -8,7 +8,7 @@ import type { Deps } from '../create-app.js';
 import { tokens, users } from '../db/schema.js';
 import { AppError } from '../lib/errors.js';
 import { cityCentre } from '../services/geo.js';
-import { normalizeAllergens } from '../services/rules.js';
+import { normaliseAllergens } from '../services/allergens.js';
 import { ProfilePatch, readBody, TokenInput, uuidParam } from './input.js';
 
 const MCP_TOKEN_DAYS = 90;
@@ -20,18 +20,18 @@ export function accountRoutes({ db }: Deps) {
 
   app.get('/me', auth, async (c) => {
     const [user] = await db.select().from(users).where(eq(users.id, c.var.auth.userId));
-    return c.json({ user: toProfile(user!) });
+    return c.json({ profile: toProfile(user!) });
   });
 
   app.patch('/me', auth, requireSession, async (c) => {
     const { allergens, ...fields } = await readBody(c, ProfilePatch);
-    const known = allergens && normalizeAllergens(allergens);
+    const known = allergens && normaliseAllergens(allergens);
     const [user] = await db.update(users).set({
       ...fields,
       ...(known && { allergens: known.allergens, unverifiedAllergens: known.unverified }),
       ...(fields.city && await cityCentre(db, fields.city)),
     }).where(eq(users.id, c.var.auth.userId)).returning();
-    return c.json({ user: toProfile(user!) });
+    return c.json({ profile: toProfile(user!) });
   });
 
   app.get('/tokens', auth, requireSession, async (c) => {

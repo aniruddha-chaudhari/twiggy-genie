@@ -34,7 +34,7 @@ export function orderRoutes({ db, commerce }: Deps, timing = STREAM_TIMING) {
       let sent: string | undefined;
       while (!stream.aborted) {
         if (order.status !== sent) {
-          await stream.writeSSE({ id: order.status, data: JSON.stringify({ order }), retry: 1000 });
+          await stream.writeSSE({ event: 'order', id: order.status, data: JSON.stringify(order), retry: 1000 });
           sent = order.status;
         }
         if (isFinal(order) || Date.now() + timing.pollMs > endAt) return;
