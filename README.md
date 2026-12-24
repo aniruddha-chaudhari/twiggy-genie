@@ -2,6 +2,20 @@
 
 Order food from any AI assistant over MCP, or from Genie, Twiggy's own chat.
 
+Twiggy Genie has three parts that share one set of rules:
+
+- **A commerce API.** Search, cart, preview, order, track and cancel. It covers 120 restaurants and 3,000 dishes in 6 Indian cities.
+- **An MCP server** at `/mcp`. Claude Desktop, Cursor or any MCP client can order through it.
+- **Genie**, a web chat agent. It uses the same MCP tools as everyone else.
+
+The main idea: **the AI suggests, the code decides.** Diet, allergy, budget and confirmation rules are checked in code. A model cannot switch them off.
+
+Ordering and delivery are simulated. No money moves and no food arrives.
+
+**Live link:** `TODO(T8): live link`
+
+**Read next:** [ARCHITECTURE.md](ARCHITECTURE.md) (how it works), [docs/DECISIONS.md](docs/DECISIONS.md) (why), [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) (a 20-minute tour of the code).
+
 ## Folder guide
 
 | Folder | What it holds |
@@ -23,6 +37,8 @@ Order food from any AI assistant over MCP, or from Genie, Twiggy's own chat.
 
 ## Run locally
 
+You need Node 24, pnpm and a Postgres database. A free Neon database works.
+
 ```
 pnpm install
 cp .env.example .env    # fill in the values
@@ -31,4 +47,163 @@ pnpm dev                # API on :3000
 pnpm dev:web            # web app, in a second terminal
 ```
 
-Checks: `pnpm typecheck`, `pnpm test`, `pnpm build`.
+| Variable | Needed? | What it is |
+|---|---|---|
+| `DATABASE_URL` | Yes | Postgres connection string. On Neon, use the pooled one |
+| `GEMINI_API_KEY` | For Genie's chat | Google AI Studio key, from a project with no billing attached |
+| `GROQ_API_KEY` | No | Backup model for Genie's chat |
+
+The commerce API and the MCP server make no model calls, so they work without an AI key.
+
+`pnpm db:setup` is safe to run again. It updates the dataset rows in place and keeps their ids.
+
+## Get a test token
+
+Every MCP call needs a token. There are two ways to get one.
+
+**1. One request.** This creates a new test user and returns a token that lasts 30 days. No sign-up is needed.
+
+```
+curl -X POST http://localhost:3000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+The same in PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/eval/token -ContentType 'application/json' -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+The answer is `{"token":"twg_..."}`.
+
+- `diet` is `jain`, `veg`, `eggetarian` or `nonveg`.
+- `city` is `Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai` or `Pune`.
+- `allergens` and `budget` can be left out.
+- Known allergens are dairy, gluten, soy, peanut, tree_nut, egg, shellfish and fish. Any other allergy blocks adding food, because the dataset cannot tell us what is safe.
+
+**2. The web app.** Sign up or press "Try demo", open the MCP tokens page and create a token. It is shown once. You can revoke it on the same page.
+
+To use the live site, replace `http://localhost:3000` with the live link.
+
+A token works like a password for that user's cart and orders. Do not commit it.
+
+## Connect an MCP client
+
+`TODO(T8): connect each client below to the live link and confirm its steps`
+
+### Claude Desktop
+
+Its config file starts local programs only. The `mcp-remote` package is a small local program that passes calls on to our server. You need Node installed.
+
+1. Open Settings, then Developer, then Edit Config.
+2. Add this to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:3000/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer twg_YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+3. Quit Claude Desktop fully and open it again.
+
+There is no space after `Authorization:` on purpose. On Windows, spaces inside `args` can break the command, so the value with a space sits in `env`.
+
+Claude can also add a remote server as a custom connector. That connection comes from Anthropic's servers, so it needs the live link and cannot reach `localhost`. If the dialog offers "API key", paste the token and send it as "Authorization: Bearer".
+
+### Cursor
+
+Add this to `.cursor/mcp.json` in a project, or to `~/.cursor/mcp.json` for all projects:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "http://localhost:3000/mcp",
+      "headers": { "Authorization": "Bearer twg_YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+### MCP Inspector
+
+List the tools from a terminal:
+
+```
+npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http --method tools/list --header "Authorization: Bearer twg_YOUR_TOKEN"
+```
+
+Or run `npx @modelcontextprotocol/inspector` for the web page. Choose the HTTP transport, enter the `/mcp` address and add the same `Authorization` header.
+
+### Try it
+
+Ask: *"Find me something spicy under 300 and show me the order before you place it."*
+
+The assistant should search, add a dish, show a preview and wait for your yes.
+
+## The eight tools
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Finds restaurants and safe dishes, and says why others were hidden |
+| `get_menu` | Shows one menu, with each dish marked allowed or blocked |
+| `add_to_cart` | Adds, changes or removes a dish |
+| `view_cart` | Shows the cart and the rules in force |
+| `preview_order` | Shows the final order and returns a `confirmation_id` |
+| `place_order` | Places the order. It needs that `confirmation_id` |
+| `track_order` | Shows the order status |
+| `cancel_order` | Cancels, in the first 40 seconds only |
+
+## Tests and evals
+
+```
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+The tests need no database, no internet and no AI key. They run on PGlite, which is Postgres in memory, with the real migrations and the full dataset.
+
+There are two evals. Both need a running server.
+
+| Command | What it does | Uses an AI model? |
+|---|---|---|
+| `pnpm eval` | Runs the 40 sample intents through Genie | Yes, so it uses the free daily quota |
+| `pnpm eval:mcp` | Runs 15 tricky ordering tasks straight on `/mcp` | No |
+
+`TODO(T8): how to pass the server address to both eval commands`
+
+Code decides pass or fail by reading the carts, orders and tool calls. No AI model marks the results.
+
+## Eval results
+
+`TODO(T8): eval results from the real run`
+
+| Measure | Result |
+|---|---|
+| Intents run, out of 40 | `TODO(T8): eval results` |
+| Task success | `TODO(T8): eval results` |
+| Constraint violations | `TODO(T8): eval results` |
+| Average tool calls | `TODO(T8): eval results` |
+| Latency, median and p95 | `TODO(T8): eval results` |
+| Tokens | `TODO(T8): eval results` |
+| Actual cost, and cost at paid prices | `TODO(T8): eval results` |
+| MCP tasks passed, out of 15 | `TODO(T8): eval results` |
+
+## Known limits
+
+- **The MCP server cannot prove a person said yes.** It checks that the `confirmation_id` is real, unused and matches the cart. An outside assistant could still call `preview_order` and then `place_order` without asking you. Genie's own chat has an extra check for this. See [ARCHITECTURE.md](ARCHITECTURE.md#what-the-confirmation-id-does-not-prove).
+- **Allergy checks are only as good as the dataset.** We read its labels. Fish has no label, so it is matched by dish name. Do not rely on this for a real allergy.
+- **Delivery is a simulation.** Every order finishes in 2 minutes, whatever its ETA says.
+- **The total is dish prices only.** The dataset has no delivery fee or tax.
+- **Opening hours are display only.** The `is_open` field decides if a restaurant takes orders.
+- **Free model quotas are small.** If all four models are busy, Genie says so and asks you to try again.
+- **The first request after a quiet time is slower.** The free database sleeps after 5 minutes and wakes on the next query.
+- `TODO(T8): limits found on the live site`
