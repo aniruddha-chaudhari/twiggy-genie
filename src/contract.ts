@@ -104,6 +104,8 @@ export const SearchOutput = z.object({
   })),
   hidden: z.object({ count: z.number().int(), reasons: z.array(z.string()) })
     .describe('Matching dishes left out because they break the diet or allergy rules.'),
+  alternatives: z.array(Dish.extend({ restaurant_name: z.string(), eta_minutes: z.number().int() })).optional()
+    .describe('Only when nothing matched: up to 3 safe dishes that meet the other filters. Offer them by name.'),
 });
 
 export const MenuInput = z.object({ restaurant_id: z.string(), query: z.string().max(100).optional() });

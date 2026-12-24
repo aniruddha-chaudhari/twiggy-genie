@@ -28,8 +28,14 @@ const NOT_FOR_MODEL = new Set([
  *
  * `approvedConfirmationId` is the order gate. When it is null, `place_order` is left out, so the
  * model cannot call it. When it is set, the model gets a `place_order` with no input, and this id is sent.
+ *
+ * `priceLimit` is read from the user's words by code (limit.ts) and sent with every add, whatever the model says.
  */
-export async function genieTools(mcp: McpConnection, approvedConfirmationId: string | null, onRun: (run: ToolRun) => void) {
+export async function genieTools(
+  mcp: McpConnection,
+  { approvedConfirmationId, priceLimit }: { approvedConfirmationId: string | null; priceLimit: number | null },
+  onRun: (run: ToolRun) => void,
+) {
   const { tools: definitions } = await mcp.listTools();
   const tools: ToolSet = {};
   let calls = 0;
@@ -47,9 +53,10 @@ export async function genieTools(mcp: McpConnection, approvedConfirmationId: str
         if (++calls > MAX_TOOL_CALLS) {
           return { error: { code: 'RATE_LIMITED', message: 'Too many tool calls. Answer with what you have.' } };
         }
-        const result = await mcp.callTool({
-          name, arguments: isPlaceOrder ? { confirmation_id: approvedConfirmationId } : input,
-        });
+        const args = isPlaceOrder ? { confirmation_id: approvedConfirmationId }
+          : name === 'add_to_cart' && priceLimit !== null ? { ...input, max_total: priceLimit }
+          : input;
+        const result = await mcp.callTool({ name, arguments: args });
         const run = readResult(name, result);
         onRun(run);
         return run.output;

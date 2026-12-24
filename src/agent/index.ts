@@ -10,6 +10,7 @@ import { conversations, users } from '../db/schema.js';
 import { AppError } from '../lib/errors.js';
 import { loadCooldowns, saveCooldowns } from './cooldowns.js';
 import { isClearYes } from './gate.js';
+import { limitInForce } from './limit.js';
 import { defaultModels, type Candidate } from './models.js';
 import { placeText, systemPrompt } from './prompt.js';
 import { connectMcp, type ConnectMcp } from './tools.js';
@@ -77,7 +78,8 @@ export function chatRoutes({ db, commerce }: Deps, { models, connect = connectMc
         const mcp = await connect(mcpUrl(c), token);
         try {
           const turn = await runTurn({
-            mcp, models: models ?? defaultModels(), cooldowns, system, messages: recentTurns(history), approvedConfirmationId, writer,
+            mcp, models: models ?? defaultModels(), cooldowns, system, messages: recentTurns(history),
+            approvedConfirmationId, priceLimit: limitInForce(history), writer,
           });
           await Promise.all([
             save(id, [...history, ...turn.newMessages], turn.pendingConfirmationId),

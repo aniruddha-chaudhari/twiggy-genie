@@ -331,3 +331,17 @@ test('cancel without an id cancels the latest order', async () => {
   const { order } = await place(u, await preview(u));
   expect((await shop.cancelOrder(u, {})).order).toMatchObject({ id: order!.id, status: 'CANCELLED' });
 });
+
+test('a search with no match offers up to 3 safe dishes that keep the other filters, closest first', async () => {
+  const none = await shop.searchRestaurants(await newUser({ city: 'Mumbai', diet: 'veg', allergens: ['tree_nut'] }), { query: 'dessert', max_price: 150 });
+  expect(none.restaurants).toEqual([]);
+  expect(none.alternatives).toHaveLength(3);
+  for (const d of none.alternatives!) {
+    expect(d).toMatchObject({ veg_type: 'veg' });
+    expect(d.price).toBeLessThanOrEqual(150);
+    expect(d.allergens).not.toContain('tree_nut');
+  }
+  const pune = await shop.searchRestaurants(await newUser({ city: 'Pune' }), { query: 'chicken biryani' });
+  expect(pune.alternatives!.every((d) => /chicken/i.test(d.name))).toBe(true);
+  expect((await shop.searchRestaurants(await newUser(), { query: 'dosa' })).alternatives).toBeUndefined();
+});

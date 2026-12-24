@@ -9,6 +9,10 @@ import { combineRules, dishProblems, restaurantProblems } from './rules.js';
 
 const DISHES_PER_RESTAURANT = 5;
 const MAX_HIDDEN_REASONS = 10;
+const MAX_ALTERNATIVES = 3;
+
+/** "Prawn Curry (Large)" is "Prawn Curry". */
+const plainName = (name: string) => name.replace(/ \((Regular|Large|Combo|Special)\)$/, '');
 
 /** Every column except `description`, which contains prompt injections. */
 export const restaurantColumns = {
@@ -67,15 +71,22 @@ export function readQuery(query = '') {
   };
 }
 
-/** The dish fits the query, or the query names the restaurant itself. */
+/** How well a dish fits the search text. */
 function queryMatcher(query: string | undefined) {
   const wanted = readQuery(query);
-  return (dish: typeof dishes.$inferSelect, restaurant: { name: string; cuisine: string }) => !query
-    || (hasAll(`${dish.name} ${restaurant.cuisine}`, wanted.words)
-      && dish.spiceLevel >= wanted.minSpice && dish.spiceLevel <= wanted.maxSpice
-      && (!wanted.jain || dish.jainFriendly)
-      && (!wanted.vegType || dish.vegType === wanted.vegType))
-    || hasAll(query, words(restaurant.name));
+  const text = (dish: { name: string }, restaurant: { cuisine: string }) => `${dish.name} ${restaurant.cuisine}`;
+  return {
+    /** The dish fits the taste and diet words, such as "spicy" or "jain". */
+    fitsWords: (dish: typeof dishes.$inferSelect) => dish.spiceLevel >= wanted.minSpice && dish.spiceLevel <= wanted.maxSpice
+      && (!wanted.jain || dish.jainFriendly) && (!wanted.vegType || dish.vegType === wanted.vegType),
+    /** All other words are in the dish name or the cuisine. */
+    named: (dish: { name: string }, restaurant: { cuisine: string }) => hasAll(text(dish, restaurant), wanted.words),
+    /** The search text names the restaurant itself. */
+    namesRestaurant: (restaurant: { name: string }) => !!query && hasAll(query, words(restaurant.name)),
+    /** How many of the words match, to find the closest alternatives. */
+    closeness: (dish: { name: string }, restaurant: { cuisine: string }) =>
+      wanted.words.filter((w) => hasAll(text(dish, restaurant), [w])).length,
+  };
 }
 
 /** The user and the rules now in force, including what was said earlier in chat. */
@@ -98,26 +109,31 @@ export async function searchRestaurants(
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
     .where(and(eq(restaurants.city, user.city), eq(restaurants.isOpen, true)));
 
-  const matches = queryMatcher(input.query);
+  const query = queryMatcher(input.query);
   const found = new Map<string, z.infer<typeof SearchOutput>['restaurants'][number]>();
   const reasons = new Set<string>();
   let hiddenCount = 0;
+  const others: (NonNullable<z.infer<typeof SearchOutput>['alternatives']>[number] & { closeness: number })[] = [];
 
   for (const { restaurant: r, dish: d } of rows) {
     const eta = etaMinutes(d.prepMinutes, distanceKm(user, r));
-    const wanted = matches(d, r)
-      && (!input.cuisine || hasAll(r.cuisine, words(input.cuisine)))
+    const fitsFilters = (query.fitsWords(d) || query.namesRestaurant(r))
       && (!input.veg_only || d.vegType === 'veg')
       && d.price <= (input.max_price ?? Infinity)
       && d.rating >= (input.min_rating ?? 0)
       && eta <= (input.max_eta_minutes ?? Infinity)
       && d.spiceLevel >= (input.min_spice ?? 0)
       && d.spiceLevel <= (input.max_spice ?? 5);
-    if (!wanted) continue;
+    if (!fitsFilters) continue;
+    const wanted = (query.named(d, r) || query.namesRestaurant(r)) && (!input.cuisine || hasAll(r.cuisine, words(input.cuisine)));
 
     const dish = toDish(d);
     // Reasons drop the size, so "Prawn Curry (Large)" and "(Combo)" give one reason, not two.
-    const problems = dishProblems({ ...dish, name: d.name.replace(/ \((Regular|Large|Combo|Special)\)$/, '') }, rules);
+    const problems = dishProblems({ ...dish, name: plainName(d.name) }, rules);
+    if (!wanted) {
+      if (!problems.length) others.push({ ...dish, restaurant_name: r.name, eta_minutes: eta, closeness: query.closeness(d, r) });
+      continue;
+    }
     if (problems.length) {
       hiddenCount += 1;
       problems.forEach((p) => reasons.add(p.message));
@@ -137,7 +153,17 @@ export async function searchRestaurants(
       .sort((a, b) => b.rating - a.rating || a.price - b.price || a.id.localeCompare(b.id))
       .slice(0, DISHES_PER_RESTAURANT);
   }
-  return { restaurants: results, hidden: { count: hiddenCount, reasons: [...reasons].slice(0, MAX_HIDDEN_REASONS) } };
+  const hidden = { count: hiddenCount, reasons: [...reasons].slice(0, MAX_HIDDEN_REASONS) };
+  if (results.length) return { restaurants: results, hidden };
+
+  // Nothing matched, so say what would fit. Without this, models answered "not available" and named nothing.
+  const names = new Set<string>();
+  const alternatives = others
+    .sort((a, b) => b.closeness - a.closeness || b.rating - a.rating || a.price - b.price || a.id.localeCompare(b.id))
+    .filter((d) => !names.has(plainName(d.name)) && names.add(plainName(d.name))) // three different dishes, not three sizes
+    .slice(0, MAX_ALTERNATIVES)
+    .map(({ closeness: _, ...dish }) => dish);
+  return { restaurants: [], hidden, alternatives };
 }
 
 export async function getMenu(
@@ -151,11 +177,11 @@ export async function getMenu(
 
   const restaurant = toRestaurant(row, user);
   const closedOrFar = restaurantProblems(restaurant, user.city);
-  const matches = queryMatcher(input.query);
+  const query = queryMatcher(input.query);
   const menu = await db.select().from(dishes).where(eq(dishes.restaurantId, row.id)).orderBy(dishes.id);
   return {
     restaurant,
-    dishes: menu.filter((d) => matches(d, row)).map((d) => {
+    dishes: menu.filter((d) => query.namesRestaurant(row) || (query.fitsWords(d) && query.named(d, row))).map((d) => {
       const dish = toDish(d);
       const blocked = [...dishProblems(dish, rules), ...closedOrFar].map((p) => p.message);
       return { ...dish, allowed: blocked.length === 0, blocked_reasons: blocked };

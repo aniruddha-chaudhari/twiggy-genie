@@ -14,6 +14,8 @@ export type Turn = {
   messages: ModelMessage[];
   /** The confirmation the user has just said yes to, or null. See `isClearYes`. */
   approvedConfirmationId: string | null;
+  /** The price limit the user has stated, or null. See `limitInForce`. */
+  priceLimit: number | null;
   writer: UIMessageStreamWriter;
 };
 
@@ -27,7 +29,7 @@ export async function runTurn(turn: Turn) {
   const { model, answeredBy } = fallbackModel(turn.models, turn.cooldowns);
 
   try {
-    const tools = await genieTools(turn.mcp, turn.approvedConfirmationId, (run) => runs.push(run));
+    const tools = await genieTools(turn.mcp, turn, (run) => runs.push(run));
     const result = streamText({
       model,
       instructions: turn.system,
