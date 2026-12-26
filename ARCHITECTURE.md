@@ -251,6 +251,20 @@ Genie's own chat goes further, because there we control the agent:
 - Every request looks the token up, so revoking it works at once.
 - Editing the profile needs a web session. An MCP or eval token is refused. So an assistant can never remove an allergy.
 
+## Trade-offs
+
+| We chose | Instead of | What we gain | What it costs |
+|---|---|---|---|
+| Free models, six in order | One paid model | It costs nothing to run | Busy or out of quota at times, and replies vary |
+| Rules in code | Rules only in the prompt | A model cannot switch them off | Code reads only common wording for price limits |
+| One commerce service behind MCP and REST | Logic in each route or tool | Every rule is written once | Over REST you can only read the cart and orders |
+| Status computed from time | A background worker | Works on serverless | Delivery is a fixed 2 minute simulation |
+| A stateless MCP server | MCP sessions | Any instance can answer | No messages pushed from server to client |
+| Cooldowns and rate limits in Postgres | Redis | One free service to run | Extra database calls on each request |
+| Unknown allergy blocks all adds | Guessing from dish names | Never claims a dish is safe without data | Such a user cannot order |
+
+The reasons for each are in [docs/DECISIONS.md](docs/DECISIONS.md).
+
 ## How it behaves on serverless
 
 On Vercel, our code runs in short-lived instances. There may be several at once and any of them can disappear. So **nothing important lives in memory.**

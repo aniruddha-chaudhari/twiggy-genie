@@ -16,6 +16,35 @@ Ordering and delivery are simulated. No money moves and no food arrives.
 
 **Read next:** [ARCHITECTURE.md](ARCHITECTURE.md) (how it works), [docs/DECISIONS.md](docs/DECISIONS.md) (why), [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) (a 20-minute tour of the code).
 
+## Test logins
+
+No password is needed to try the app.
+
+| Who | How to get in |
+|---|---|
+| A person, in the browser | Open the [live link](https://twiggy-genie-tau-one.vercel.app) and press **Try demo**. It makes a fresh demo user: vegetarian, allergic to peanut, in Bengaluru, with no budget |
+| A script or MCP client | `POST /api/eval/token` with any profile. See [Get a test token](#get-a-test-token) |
+| Sign-up and login | Press **Create an account instead**. Any email works, and no mail is sent. The password needs 8 characters |
+
+## Feature status
+
+The codes are from the brief.
+
+| Item | Status | Notes |
+|---|---|---|
+| M1 Auth and profile | Done | Sign up, log in, address, diet, allergies, budget. Data is kept per user |
+| M2 Commerce API | Done, partly over REST | All logic is in one service. Over REST you can read the cart and orders. Search, menus and all changes go through the MCP tools |
+| M3 MCP server | Done | Eight tools with input and output schemas. Checked with MCP Inspector and `mcp-remote`, not with the Claude Desktop or Cursor apps |
+| M4 Genie agent | Done | Multi-turn edits, one clarifying question, preview before every order |
+| M5 Guardrails in code | Done | See [ARCHITECTURE.md](ARCHITECTURE.md#trust-boundaries) |
+| M6 Evals | Done | All 40 intents. See [Eval results](#eval-results) |
+| G1 Streaming and tool trace | Done | |
+| G2 "My usual" | Done | Genie reads recent orders |
+| G3 Live tracking | Done | Server-sent events |
+| Bonus: Hinglish | Done | Chat, price limits and yes or no |
+| Bonus: time of day | Small | "Lunch" or "dinner" is read from the time in India. Not tested on its own |
+| Bonus: voice, group orders, weather | Not built | |
+
 ## Folder guide
 
 | Folder | What it holds |
@@ -215,6 +244,28 @@ The marker changed too: it now also accepts "not found" and the Hinglish "nahi" 
 **After run 3** we also tested the whole app by hand and fixed five Genie problems, listed in [docs/walkthrough/T8.md](docs/walkthrough/T8.md). We then ran 8 of the 40 intents again, and all 8 passed. The full set was not run again on that version.
 
 Every conversation is saved in [evals/results/](evals/results/).
+
+## AI usage log
+
+This project was built with AI. Almost all of the code, tests and documents were written by **Claude Code** (Claude Opus 5.6, and Claude Sonnet 5.6 for the last submission check), 21 to 27 December 2026.
+
+| Step | What the AI did | My part |
+|---|---|---|
+| Plan | Asked me rounds of questions and recommended answers | I set zero spend and free models only, picked Gemini Helium as the main model, and approved the recommendations |
+| Foundation | Wrote the schema, the shared contract and the ticket list ([docs/TICKETS.md](docs/TICKETS.md)) | Asked for tickets that could run in parallel |
+| Build | Seven parallel Claude Code sessions, one per ticket | Started them and approved the merge |
+| Deploy and test | Merged, deployed, ran the evals and tested the live site | Added the API keys myself and asked for end-to-end testing |
+| Docs | Wrote the README, architecture, decisions and walkthrough notes | Asked for them to be kept up to date |
+
+**Where the AI was wrong, and testing caught it:**
+
+- A model forgot a price limit and a ₹272 dish was ordered for "a dessert under 150". Code now reads the limit (decision 20).
+- A model emptied a cart without asking. Code now blocks that (decision 22).
+- A model said it had removed an allergy from the profile. It had not. The prompt now forbids the claim.
+
+More are listed in [docs/walkthrough/T8.md](docs/walkthrough/T8.md).
+
+**AI inside the product:** Genie runs on free Gemini models, with `gpt-oss-120b` on Groq as backup. The API, the MCP server and the eval marking use no AI model.
 
 ## Known limits
 
