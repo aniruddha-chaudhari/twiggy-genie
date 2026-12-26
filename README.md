@@ -247,7 +247,7 @@ Every conversation is saved in [evals/results/](evals/results/).
 
 ## AI usage log
 
-This project was built with AI. Almost all of the code, tests and documents were written by **Claude Code** (Claude Opus 5.6, and Claude Sonnet 5.6 for the last submission check), 21 to 27 December 2026.
+This project was built with AI. Almost all of the code, tests and documents were written by **Claude Code** (Claude Opus 5.6, and Claude Sonnet 5.6 for the last submission check), 24 to 26 December 2026.
 
 | Step | What the AI did | My part |
 |---|---|---|
