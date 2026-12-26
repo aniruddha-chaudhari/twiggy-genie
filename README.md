@@ -33,7 +33,7 @@ The codes are from the brief.
 | Item | Status | Notes |
 |---|---|---|
 | M1 Auth and profile | Done | Sign up, log in, address, diet, allergies, budget. Data is kept per user |
-| M2 Commerce API | Done, partly over REST | All logic is in one service. Over REST you can read the cart and orders. Search, menus and all changes go through the MCP tools |
+| M2 Commerce API | Done | Over REST and MCP, both calling one service. See [REST API](#rest-api) |
 | M3 MCP server | Done | Eight tools with input and output schemas. Checked with MCP Inspector and `mcp-remote`, not with the Claude Desktop or Cursor apps |
 | M4 Genie agent | Done | Multi-turn edits, one clarifying question, preview before every order |
 | M5 Guardrails in code | Done | See [ARCHITECTURE.md](ARCHITECTURE.md#trust-boundaries) |
@@ -191,7 +191,28 @@ The assistant should search, add a dish, show a preview and wait for your yes.
 | `track_order` | Shows the order status |
 | `cancel_order` | Cancels, in the first 40 seconds only |
 
-## Tests and evals
+## REST API
+
+Send the token as `Authorization: Bearer twg_...`. The web app's session cookie works too.
+
+| Route | What it does |
+|---|---|
+| `GET /api/restaurants` | Search. Filters: `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice`, `diet`, `exclude_allergens`, `limit` |
+| `GET /api/restaurants/:id/menu` | One menu, with each dish marked allowed or blocked |
+| `GET /api/cart` | The cart and the rules in force |
+| `POST /api/cart/items` | Add, change or remove a dish: `{"dish_id":"D0001","quantity":1}` |
+| `POST /api/orders/preview` | Returns a `confirmation_id` |
+| `POST /api/orders` | Places the order: `{"confirmation_id":"..."}` |
+| `GET /api/orders`, `GET /api/orders/:id` | Orders and their status |
+| `GET /api/orders/:id/events` | Live status, as server-sent events |
+| `POST /api/orders/:id/cancel` | Cancels, in the first 40 seconds only |
+
+```
+curl "https://twiggy-genie-tau-one.vercel.app/api/restaurants?max_price=300&min_rating=4" -H "Authorization: Bearer twg_YOUR_TOKEN"
+```
+
+The other routes are for accounts (`/api/auth/*`, `/api/me`, `/api/tokens`) and chat (`/api/chat`).
+
 
 ```
 pnpm typecheck

@@ -10,7 +10,7 @@ export const STREAM_TIMING = { pollMs: 1000, maxMs: 280_000 };
 
 const isFinal = (order: Order) => order.status === 'DELIVERED' || order.status === 'CANCELLED';
 
-/** Read-only views of the cart and orders. Changes go through the tools, where the rules are checked. */
+/** Views of the cart and orders, and live tracking. Changes are in commerce.ts. */
 export function orderRoutes({ db, commerce }: Deps, timing = STREAM_TIMING) {
   const app = new Hono<AuthEnv>();
   const auth = requireAuth(db);

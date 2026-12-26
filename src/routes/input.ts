@@ -48,6 +48,24 @@ export const ProfilePatch = z.object(profileFields).partial()
   .refine((p) => !p.city || p.address, { path: ['address'], message: 'A new city needs a new address.' });
 export const TokenInput = z.object({ label: z.string().trim().max(50).default('') });
 
+// ---------- search: a URL holds only text, so numbers and yes/no are converted before the service checks them ----------
+const NUMBERS = ['max_price', 'min_rating', 'max_eta_minutes', 'min_spice', 'max_spice', 'limit'];
+
+export function searchQuery(c: Context) {
+  const input: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(c.req.query())) {
+    if (value === '') continue;
+    // Anything that is not a number, or not true or false, is left as text, so the check refuses it.
+    if (NUMBERS.includes(key)) input[key] = Number.isNaN(Number(value)) ? value : Number(value);
+    else if (key === 'veg_only') input[key] = value === 'true' ? true : value === 'false' ? false : value;
+    else input[key] = value;
+  }
+  // "exclude_allergens=peanut,soy" and a repeated parameter both work.
+  const allergens = c.req.queries('exclude_allergens')?.flatMap((v) => v.split(',')).filter(Boolean);
+  if (allergens) input.exclude_allergens = allergens;
+  return input;
+}
+
 // ---------- eval token: called by the contest's scripts, so it forgives small differences ----------
 const DIET_ALIASES: Record<string, string> = { vegetarian: 'veg', nonvegetarian: 'nonveg', eggitarian: 'eggetarian' };
 const CITY_ALIASES: Record<string, string> = { bangalore: 'Bengaluru', bombay: 'Mumbai', 'new delhi': 'Delhi', madras: 'Chennai' };
